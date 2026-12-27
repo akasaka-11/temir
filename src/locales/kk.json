@@ -16,7 +16,6 @@
   "workout": {
     "defaultName": "Жаттығу",
     "startTitle": "Жаттығуға дайынсыз ба?",
-    "startEmpty": "Бос жаттығуды бастау",
     "completedSets_one": "{{count}} тәсіл орындалды",
     "completedSets_other": "{{count}} тәсіл орындалды",
     "finish": "Аяқтау",

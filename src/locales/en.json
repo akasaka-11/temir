@@ -16,7 +16,6 @@
   "workout": {
     "defaultName": "Workout",
     "startTitle": "Ready to train?",
-    "startEmpty": "Start empty workout",
     "completedSets_one": "{{count}} set done",
     "completedSets_other": "{{count}} sets done",
     "finish": "Finish",

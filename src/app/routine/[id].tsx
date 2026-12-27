@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
@@ -105,9 +105,9 @@ export default function RoutineEditorScreen() {
         options={{
           title: isNew ? t('routines.newTitle') : t('routines.editTitle'),
           headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={save} hitSlop={10}>
-              <Text style={styles.headerAction}>{t('common.save')}</Text>
-            </Pressable>
+            <View style={styles.headerAction}>
+              <Button label={t('common.save')} compact onPress={save} />
+            </View>
           ),
         }}
       />
@@ -167,7 +167,6 @@ export default function RoutineEditorScreen() {
           />
         </View>
 
-        <Button label={t('common.save')} onPress={save} />
         {!isNew && <Button label={t('routines.delete')} variant="danger" icon="trash-outline" onPress={confirmDelete} />}
       </ScrollView>
     </>
@@ -177,7 +176,8 @@ export default function RoutineEditorScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl },
-  headerAction: { ...typography.body, color: colors.primary, fontWeight: '600' },
+  // The web header has no side padding of its own; line the button up with the content below.
+  headerAction: { marginRight: Platform.OS === 'web' ? spacing.lg : 0 },
   field: { gap: spacing.sm },
   label: { ...typography.caption, color: colors.textMuted, textTransform: 'uppercase' },
   input: {

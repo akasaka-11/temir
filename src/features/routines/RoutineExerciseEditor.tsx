@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, memo } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -44,8 +44,11 @@ function IconButton({
 
 const actions = useRoutineDraft.getState();
 
-/** One exercise of a template: order, planned sets with optional weight × reps (or time + km). */
-export function RoutineExerciseEditor({ item, name, unit, isFirst, isLast }: Props) {
+/**
+ * One exercise of a template: order, planned sets with optional weight × reps (or time + km).
+ * Memoized: typing in one exercise does not re-render the others (draft items are immutable).
+ */
+export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({ item, name, unit, isFirst, isLast }: Props) {
   const { t } = useTranslation();
   const cardio = item.kind === 'cardio';
   const fields: [keyof SetTexts, keyof SetTexts] = cardio
@@ -112,7 +115,7 @@ export function RoutineExerciseEditor({ item, name, unit, isFirst, isLast }: Pro
       </Pressable>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
@@ -121,8 +124,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   column: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
   cell: { ...typography.body, color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  index: { width: 36 },
-  input: { flex: 1 },
+  index: { width: 36, flexShrink: 0 },
+  // minWidth: browsers give inputs a default width, which pushed the row off a phone screen.
+  input: { flex: 1, minWidth: 0 },
   field: { backgroundColor: colors.surfaceElevated, borderRadius: radius.sm, paddingVertical: spacing.sm },
   fieldError: { borderWidth: 1, borderColor: colors.danger },
   removeCell: { width: 32, alignItems: 'center' },

@@ -16,7 +16,6 @@
   "workout": {
     "defaultName": "Тренировка",
     "startTitle": "Готовы тренироваться?",
-    "startEmpty": "Начать пустую тренировку",
     "completedSets_one": "Выполнен {{count}} подход",
     "completedSets_few": "Выполнено {{count}} подхода",
     "completedSets_many": "Выполнено {{count}} подходов",

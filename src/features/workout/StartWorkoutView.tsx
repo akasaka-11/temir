@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/Button';
 import { db } from '@/db/client';
 import { deleteRoutine } from '@/db/repositories/routines';
 import { useExerciseNames } from '@/features/exercises/useExerciseNames';
@@ -23,7 +22,6 @@ export function StartWorkoutView() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t('workout.startTitle')}</Text>
-      <Button label={t('workout.startEmpty')} icon="add" onPress={() => start(t('workout.defaultName'), [])} />
 
       <Pressable
         accessibilityRole="button"
