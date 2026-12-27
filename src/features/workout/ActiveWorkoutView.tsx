@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { db } from '@/db/client';
 import { getPreviousSets, selectFinishedWorkouts } from '@/db/repositories/workouts';
 import { useExerciseNames } from '@/features/exercises/useExerciseNames';
+import { describeError } from '@/lib/errors';
 import type { ActiveWorkout } from '@/lib/activeWorkout';
 import { countCompletedSets } from '@/lib/activeWorkout';
 import { useActiveWorkout } from '@/store/activeWorkout';
@@ -55,7 +56,7 @@ export function ActiveWorkoutView({ workout }: { workout: ActiveWorkout }) {
       result = finishWorkout(db, workout);
     } catch (error) {
       // The workout stays in the store, so nothing is lost and the user can retry.
-      showAlert(t('workout.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+      showAlert(t('workout.saveErrorTitle'), describeError(error));
       return;
     }
     if (result.status === 'empty') {

@@ -1,3 +1,4 @@
+const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
@@ -9,6 +10,13 @@ config.resolver.sourceExts.push('sql');
 if (!config.resolver.assetExts.includes('wasm')) {
   config.resolver.assetExts.push('wasm');
 }
+
+// Web: use our wrapper around expo-sqlite's file system layer (explained in the wrapper).
+const vfsWrapper = path.join(__dirname, 'web', 'AccessHandlePoolVFS.js');
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === './wa-sqlite/AccessHandlePoolVFS') return { type: 'sourceFile', filePath: vfsWrapper };
+  return context.resolveRequest(context, moduleName, platform);
+};
 
 // Web: SQLite needs SharedArrayBuffer, which browsers enable only for cross-origin isolated pages.
 // The same headers are set for production hosting in vercel.json.

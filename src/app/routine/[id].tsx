@@ -8,6 +8,7 @@ import { db } from '@/db/client';
 import { deleteRoutine, getRoutine, getRoutineSpecs, saveRoutine } from '@/db/repositories/routines';
 import { useExerciseNames } from '@/features/exercises/useExerciseNames';
 import { RoutineExerciseEditor } from '@/features/routines/RoutineExerciseEditor';
+import { describeError } from '@/lib/errors';
 import { newId } from '@/lib/id';
 import {
   draftToSpec,
@@ -77,7 +78,7 @@ export default function RoutineEditorScreen() {
       saveRoutine(db, { id: draft.id, name: draft.name, notes: draft.notes, items: draftToSpec(draft, unit) });
     } catch (error) {
       // The draft stays on screen, so the user can retry.
-      showAlert(t('routines.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+      showAlert(t('routines.saveErrorTitle'), describeError(error));
       return;
     }
     goBack();

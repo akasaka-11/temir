@@ -12,6 +12,7 @@ import { selectExercises } from '@/db/repositories/exercises';
 import { saveRoutines } from '@/db/repositories/routines';
 import { ImportPreview } from '@/features/routines/ImportPreview';
 import { buildAiPrompt, buildImportExample, toImportExercises } from '@/features/routines/importPrompt';
+import { describeError } from '@/lib/errors';
 import { parseRoutineText } from '@/lib/routineImport';
 import { useSettings } from '@/store/settings';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -61,7 +62,7 @@ export default function ImportRoutinesScreen() {
         result.routines.map(({ name, items }) => ({ id: null, name, notes: '', items })),
       );
     } catch (error) {
-      showAlert(t('routines.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+      showAlert(t('routines.saveErrorTitle'), describeError(error));
       return;
     }
     router.dismissTo('/');

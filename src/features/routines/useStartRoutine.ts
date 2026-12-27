@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { db } from '@/db/client';
 import { saveRoutine } from '@/db/repositories/routines';
 import { ensureNotificationPermission } from '@/features/workout/restNotifications';
+import { describeError } from '@/lib/errors';
 import { type RoutineSpecItem, specToWorkoutEntries } from '@/lib/routineDraft';
 import { useActiveWorkout } from '@/store/activeWorkout';
 import { useSettings } from '@/store/settings';
@@ -28,7 +29,7 @@ export function useStartRoutine() {
       try {
         saveRoutine(db, { id: null, name, notes: '', items });
       } catch (error) {
-        showAlert(t('routines.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+        showAlert(t('routines.saveErrorTitle'), describeError(error));
         return;
       }
       showAlert(t('templates.copied'), name);

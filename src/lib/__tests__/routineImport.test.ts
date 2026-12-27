@@ -56,6 +56,20 @@ describe('parseRoutineText', () => {
     expect(routines[0]!.items[2]!.sets[0]).toMatchObject({ durationSeconds: 1500, distanceM: 3000 });
   });
 
+  it('keeps titles that lost their "#" and reads a time range as its lower bound', () => {
+    const { routines, issues } = parse(`Full Body
+Жим гантелей на наклонной скамье | 4 | 20/25/30/30 | 8-12
+отдых две минуты
+Подтягивания | 3 | - | 6-10
+
+День 2:
+Бег на дорожке | 1 | 15-20 | -`);
+    expect(routines.map((r) => r.name)).toEqual(['Full Body', 'День 2']);
+    expect(routines[0]!.items.map((i) => i.sets.length)).toEqual([4, 3]);
+    expect(routines[1]!.items[0]!.sets[0]).toMatchObject({ durationSeconds: 900, distanceM: null });
+    expect(issues).toEqual([{ text: 'отдых две минуты', reason: 'notUnderstood' }]);
+  });
+
   it('uses the default name and default set counts', () => {
     const { routines } = parse('Bench Press (Barbell) |\nБег на дорожке | - | 20');
     expect(routines[0]!.name).toBe('Workout');

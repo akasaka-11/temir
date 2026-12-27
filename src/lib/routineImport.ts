@@ -49,6 +49,8 @@ function splitValues(cell: string, unitWord: RegExp): string[] {
   return cell.split('/').map((part) => (/\d/.test(part) ? part.trim().replace(unitWord, '') : ''));
 }
 
+const isRow = (line: string) => /[|;\t]/.test(line);
+
 function findExercise(name: string, exercises: readonly ImportExercise[]): ImportExercise | undefined {
   const wanted = normalizeForSearch(name);
   if (!wanted) return undefined;
@@ -62,7 +64,10 @@ function findExercise(name: string, exercises: readonly ImportExercise[]): Impor
 function parseSets(cells: readonly string[], kind: ExerciseKind, unit: WeightUnit) {
   const cardio = kind === 'cardio';
   const [countCell = '', firstCell = '', secondCell = ''] = cells;
-  const first = splitValues(firstCell, cardio ? UNIT_WORDS.minutes : UNIT_WORDS[unit]);
+  // A time range ("15-20" min) becomes its lower bound: time targets have no ranges.
+  const first = cardio
+    ? splitValues(firstCell, UNIT_WORDS.minutes).map((value) => value.replace(/^([\d:]+)\s*[-–—]\s*[\d:]+$/, '$1'))
+    : splitValues(firstCell, UNIT_WORDS[unit]);
   const second = splitValues(secondCell, cardio ? UNIT_WORDS.km : UNIT_WORDS.reps);
 
   const countMatch = /^(\d+)(\s*[^\d\s]+)?$/.exec(countCell);
@@ -88,20 +93,32 @@ export function parseRoutineText(text: string, { exercises, unit, defaultName }:
   const routines: ImportedRoutine[] = [];
   const issues: ImportIssue[] = [];
   let current: ImportedRoutine | null = null;
+  const lines = text.split(/\r?\n/);
 
-  for (const rawLine of text.split(/\r?\n/)) {
+  function startRoutine(name: string) {
+    current = { name: name.trim().slice(0, MAX_ROUTINE_NAME_LENGTH).trim(), items: [] };
+    routines.push(current);
+    return current;
+  }
+
+  for (const [index, rawLine] of lines.entries()) {
     const line = rawLine.replace(/\*\*|`/g, '').trim();
     if (!line) continue;
 
     const header = /^#+\s*(.+)$/.exec(line);
     if (header) {
-      current = { name: header[1]!.trim().slice(0, MAX_ROUTINE_NAME_LENGTH).trim(), items: [] };
-      routines.push(current);
+      startRoutine(header[1]!);
       continue;
     }
 
-    const isRow = /[|;\t]/.test(line);
-    if (!isRow) {
+    if (!isRow(line)) {
+      // Copying from a chat can lose the "#": a line right above the exercises is still a title,
+      // at the start or after a blank line (otherwise it is a remark between two exercises).
+      const startsBlock: boolean = current === null || !lines[index - 1]?.trim();
+      if (startsBlock && isRow(lines[index + 1] ?? '')) {
+        startRoutine(line.replace(/:$/, ''));
+        continue;
+      }
       // Skip a code fence's language ("```text"); report anything else so nothing disappears silently.
       if (!rawLine.trim().startsWith('```')) issues.push({ text: line, reason: 'notUnderstood' });
       continue;
@@ -123,11 +140,8 @@ export function parseRoutineText(text: string, { exercises, unit, defaultName }:
 
     const { sets, valid } = parseSets(cells.slice(1), exercise.kind, unit);
     if (!valid) issues.push({ text: line, reason: 'badValues' });
-    if (!current) {
-      current = { name: defaultName, items: [] };
-      routines.push(current);
-    }
-    current.items.push({ exerciseId: exercise.id, kind: exercise.kind, sets });
+    const routine: ImportedRoutine = current ?? startRoutine(defaultName);
+    routine.items.push({ exerciseId: exercise.id, kind: exercise.kind, sets });
   }
 
   return { routines: routines.filter((routine) => routine.items.length > 0), issues };
