@@ -393,6 +393,10 @@ func main() {
 		muscleMap()
 		return
 	}
+	if os.Args[1] == "poses" {
+		poses()
+		return
+	}
 	found := false
 	for name, e := range exercises {
 		if !wanted[name] && (!wanted["all"] || strings.HasPrefix(name, "body_")) {

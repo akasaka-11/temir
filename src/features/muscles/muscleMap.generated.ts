@@ -2,8 +2,9 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import type { Muscle } from '@/lib/exerciseMuscles.generated';
+import type { Sex } from '@/store/settings';
 
-export const MAP_ASPECT = 434 / 900;
+export const MAP_ASPECT = 517 / 1000;
 
 type MapView = {
   figure: ImageSourcePropType;
@@ -11,47 +12,83 @@ type MapView = {
   layers: Partial<Record<Muscle, ImageSourcePropType>>;
 };
 
-export const MUSCLE_MAP: Readonly<Record<'front' | 'back', MapView>> = {
-  front: {
-    figure: require('../../../assets/muscles/front.png'),
-    layers: {
-      upperChest: require('../../../assets/muscles/front-upperChest.png'),
-      lowerChest: require('../../../assets/muscles/front-lowerChest.png'),
-      frontDelts: require('../../../assets/muscles/front-frontDelts.png'),
-      sideDelts: require('../../../assets/muscles/front-sideDelts.png'),
-      biceps: require('../../../assets/muscles/front-biceps.png'),
-      triceps: require('../../../assets/muscles/front-triceps.png'),
-      forearms: require('../../../assets/muscles/front-forearms.png'),
-      abs: require('../../../assets/muscles/front-abs.png'),
-      obliques: require('../../../assets/muscles/front-obliques.png'),
-      upperTraps: require('../../../assets/muscles/front-upperTraps.png'),
-      midBack: require('../../../assets/muscles/front-midBack.png'),
-      lats: require('../../../assets/muscles/front-lats.png'),
-      glutes: require('../../../assets/muscles/front-glutes.png'),
-      quads: require('../../../assets/muscles/front-quads.png'),
-      adductors: require('../../../assets/muscles/front-adductors.png'),
-      hamstrings: require('../../../assets/muscles/front-hamstrings.png'),
-      calves: require('../../../assets/muscles/front-calves.png'),
+export const MUSCLE_MAP: Readonly<Record<Sex, Record<'front' | 'back', MapView>>> = {
+  male: {
+    front: {
+      figure: require('../../../assets/muscles/male-front.png'),
+      layers: {
+        upperChest: require('../../../assets/muscles/male-front-upperChest.png'),
+        lowerChest: require('../../../assets/muscles/male-front-lowerChest.png'),
+        frontDelts: require('../../../assets/muscles/male-front-frontDelts.png'),
+        sideDelts: require('../../../assets/muscles/male-front-sideDelts.png'),
+        biceps: require('../../../assets/muscles/male-front-biceps.png'),
+        forearms: require('../../../assets/muscles/male-front-forearms.png'),
+        abs: require('../../../assets/muscles/male-front-abs.png'),
+        obliques: require('../../../assets/muscles/male-front-obliques.png'),
+        upperTraps: require('../../../assets/muscles/male-front-upperTraps.png'),
+        lats: require('../../../assets/muscles/male-front-lats.png'),
+        quads: require('../../../assets/muscles/male-front-quads.png'),
+        adductors: require('../../../assets/muscles/male-front-adductors.png'),
+        calves: require('../../../assets/muscles/male-front-calves.png'),
+      },
+    },
+    back: {
+      figure: require('../../../assets/muscles/male-back.png'),
+      layers: {
+        sideDelts: require('../../../assets/muscles/male-back-sideDelts.png'),
+        rearDelts: require('../../../assets/muscles/male-back-rearDelts.png'),
+        triceps: require('../../../assets/muscles/male-back-triceps.png'),
+        forearms: require('../../../assets/muscles/male-back-forearms.png'),
+        obliques: require('../../../assets/muscles/male-back-obliques.png'),
+        upperTraps: require('../../../assets/muscles/male-back-upperTraps.png'),
+        midBack: require('../../../assets/muscles/male-back-midBack.png'),
+        lats: require('../../../assets/muscles/male-back-lats.png'),
+        lowerBack: require('../../../assets/muscles/male-back-lowerBack.png'),
+        glutes: require('../../../assets/muscles/male-back-glutes.png'),
+        quads: require('../../../assets/muscles/male-back-quads.png'),
+        adductors: require('../../../assets/muscles/male-back-adductors.png'),
+        hamstrings: require('../../../assets/muscles/male-back-hamstrings.png'),
+        calves: require('../../../assets/muscles/male-back-calves.png'),
+      },
     },
   },
-  back: {
-    figure: require('../../../assets/muscles/back.png'),
-    layers: {
-      sideDelts: require('../../../assets/muscles/back-sideDelts.png'),
-      rearDelts: require('../../../assets/muscles/back-rearDelts.png'),
-      biceps: require('../../../assets/muscles/back-biceps.png'),
-      triceps: require('../../../assets/muscles/back-triceps.png'),
-      forearms: require('../../../assets/muscles/back-forearms.png'),
-      obliques: require('../../../assets/muscles/back-obliques.png'),
-      upperTraps: require('../../../assets/muscles/back-upperTraps.png'),
-      midBack: require('../../../assets/muscles/back-midBack.png'),
-      lats: require('../../../assets/muscles/back-lats.png'),
-      lowerBack: require('../../../assets/muscles/back-lowerBack.png'),
-      glutes: require('../../../assets/muscles/back-glutes.png'),
-      quads: require('../../../assets/muscles/back-quads.png'),
-      adductors: require('../../../assets/muscles/back-adductors.png'),
-      hamstrings: require('../../../assets/muscles/back-hamstrings.png'),
-      calves: require('../../../assets/muscles/back-calves.png'),
+  female: {
+    front: {
+      figure: require('../../../assets/muscles/female-front.png'),
+      layers: {
+        upperChest: require('../../../assets/muscles/female-front-upperChest.png'),
+        lowerChest: require('../../../assets/muscles/female-front-lowerChest.png'),
+        frontDelts: require('../../../assets/muscles/female-front-frontDelts.png'),
+        sideDelts: require('../../../assets/muscles/female-front-sideDelts.png'),
+        biceps: require('../../../assets/muscles/female-front-biceps.png'),
+        forearms: require('../../../assets/muscles/female-front-forearms.png'),
+        abs: require('../../../assets/muscles/female-front-abs.png'),
+        obliques: require('../../../assets/muscles/female-front-obliques.png'),
+        upperTraps: require('../../../assets/muscles/female-front-upperTraps.png'),
+        lats: require('../../../assets/muscles/female-front-lats.png'),
+        quads: require('../../../assets/muscles/female-front-quads.png'),
+        calves: require('../../../assets/muscles/female-front-calves.png'),
+      },
+    },
+    back: {
+      figure: require('../../../assets/muscles/female-back.png'),
+      layers: {
+        sideDelts: require('../../../assets/muscles/female-back-sideDelts.png'),
+        rearDelts: require('../../../assets/muscles/female-back-rearDelts.png'),
+        biceps: require('../../../assets/muscles/female-back-biceps.png'),
+        triceps: require('../../../assets/muscles/female-back-triceps.png'),
+        forearms: require('../../../assets/muscles/female-back-forearms.png'),
+        obliques: require('../../../assets/muscles/female-back-obliques.png'),
+        upperTraps: require('../../../assets/muscles/female-back-upperTraps.png'),
+        midBack: require('../../../assets/muscles/female-back-midBack.png'),
+        lats: require('../../../assets/muscles/female-back-lats.png'),
+        lowerBack: require('../../../assets/muscles/female-back-lowerBack.png'),
+        glutes: require('../../../assets/muscles/female-back-glutes.png'),
+        quads: require('../../../assets/muscles/female-back-quads.png'),
+        adductors: require('../../../assets/muscles/female-back-adductors.png'),
+        hamstrings: require('../../../assets/muscles/female-back-hamstrings.png'),
+        calves: require('../../../assets/muscles/female-back-calves.png'),
+      },
     },
   },
 };

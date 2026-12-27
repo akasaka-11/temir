@@ -146,6 +146,7 @@ func (t Trunk) on(h, deg, lift float64) V {
 }
 
 func body(s *Scene, p Pose) {
+	s.pose = &p
 	t := p.spine()
 	s.push(&Prim{kind: kLoft, c: t.c, u: t.bu, f: t.bf, s: side, r1: t.curl, group: gSkin})
 	head(s, p, t)

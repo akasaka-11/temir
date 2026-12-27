@@ -142,11 +142,14 @@
     },
     "body": {
       "title": "My body",
+      "sex": "Sex",
+      "male": "Male",
+      "female": "Female",
       "weight": "Weight",
       "height": "Height",
       "range": "From {{min}} to {{max}}",
       "bmi": "Body mass index: {{value}}",
-      "hint": "Your weight is used to estimate workout calories; weight and height give your body mass index. This data stays on this device."
+      "hint": "Sex decides the figure on the muscle map. Your weight is used to estimate workout calories; weight and height give your body mass index. This data stays on this device."
     }
   },
   "database": {

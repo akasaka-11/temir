@@ -118,6 +118,7 @@ type Scene struct {
 	tags   []tag // by label
 	// towerTop is the height of the next cable tower; 0 = the usual 208 cm.
 	towerTop float64
+	pose     *Pose // the figure, for the export of poses
 }
 
 func (p *Prim) bound() {

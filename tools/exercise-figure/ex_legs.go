@@ -18,7 +18,7 @@ func init() {
 	add("good_morning", 122, 10, goodMorning)
 	add("hip_thrust", 58, 18, hipThrust)
 	add("glute_bridge", 58, 18, gluteBridge)
-	add("hip_abduction", 28, 20, hipAbduction)
+	add("hip_abduction", 57, 38, hipAbduction)
 	add("standing_calf_raise", 128, 10, standingCalf)
 	add("seated_calf_raise", 106, 12, seatedCalf)
 }

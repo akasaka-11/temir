@@ -1,25 +1,31 @@
 """Puts the rendered frames into the app.
 
-Usage: python tools/exercise-figure/export.py
-Needs out/<name>-{1..5}.png (fig.exe all) and out/<name>-thumb.png (fig.exe all thumb).
+Usage: python tools/exercise-figure/export.py <folder with the rendered shots/*.png>
+The pictures <name>-{1..5}.png and <name>-thumb.png (for lists) come from blender/shoot.py.
 Writes assets/exercises/<name_key>-{thumb,1..5}.png (transparent, working muscles in red) and
 src/features/exercises/exerciseArt.generated.ts.
 """
+import json
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+SHOTS = Path(sys.argv[1]) / "shots"
 OUT = ROOT / "assets" / "exercises"
 FRAME_SIZE, THUMB_SIZE = 480, 168
-BACKGROUND = 21  # grey level behind the figure in the rendered images
-COLORS = 64
+BACKGROUND = 21  # grey level of the cards the pictures are shown on
+COLORS = 128
+POSES = json.loads((HERE / "out/poses.json").read_text(encoding="utf-8"))
 
 
 def load(source: Path, size: int) -> Image.Image:
-    return Image.open(source).convert("RGB").resize((size, size), Image.LANCZOS)
+    image = Image.open(source).convert("RGBA").resize((size, size), Image.LANCZOS)
+    card = Image.new("RGBA", image.size, (BACKGROUND,) * 3 + (255,))
+    return Image.alpha_composite(card, image).convert("RGB")
 
 
 def see_through(color):
@@ -47,11 +53,11 @@ def save_all(images, targets) -> None:
 
 
 def write(name: str) -> str:
-    frames = [load(HERE / f"out/{name}-{n}.png", FRAME_SIZE) for n in range(1, 6)]
+    frames = [load(SHOTS / f"{name}-{n}.png", FRAME_SIZE) for n in range(1, 6)]
     save_all(frames, [OUT / f"{name}-{n}.png" for n in range(1, 6)])
-    save_all([load(HERE / f"out/{name}-thumb.png", THUMB_SIZE)], [OUT / f"{name}-thumb.png"])
+    save_all([load(SHOTS / f"{name}-thumb.png", THUMB_SIZE)], [OUT / f"{name}-thumb.png"])
     frames = "\n".join(f"      require('../../../assets/exercises/{name}-{n}.png')," for n in range(1, 6))
-    cyclic = "true" if (HERE / f"out/{name}.loop").exists() else "false"
+    cyclic = "true" if POSES[name]["Loop"] else "false"
     return (
         f"  {name}: {{\n    thumb: require('../../../assets/exercises/{name}-thumb.png'),\n"
         f"    frames: [\n{frames}\n    ],\n    cyclic: {cyclic},\n  }},"

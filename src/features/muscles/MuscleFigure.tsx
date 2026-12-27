@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Muscle } from '@/lib/exerciseMuscles.generated';
 import { loadIntensity, type MuscleLoad } from '@/lib/muscleLoad';
+import { useSettings } from '@/store/settings';
 import { colors, spacing, typography } from '@/theme';
 
 import { MAP_ASPECT, MUSCLE_MAP } from './muscleMap.generated';
@@ -18,13 +19,14 @@ type Props = {
 /** The figure from the front and from the back: the more sets a muscle got, the redder it is. */
 export function MuscleFigure({ load, target }: Props) {
   const { t } = useTranslation();
+  const sex = useSettings((s) => s.sex);
   return (
     <View style={styles.row}>
       {VIEWS.map((view) => (
         <View key={view} style={styles.view}>
           <View style={styles.figure} accessible={false} aria-hidden>
-            <Image source={MUSCLE_MAP[view].figure} style={styles.image} resizeMode="contain" />
-            {Object.entries(MUSCLE_MAP[view].layers).map(([muscle, source]) => {
+            <Image source={MUSCLE_MAP[sex][view].figure} style={styles.image} resizeMode="contain" />
+            {Object.entries(MUSCLE_MAP[sex][view].layers).map(([muscle, source]) => {
               const intensity = loadIntensity(load[muscle as Muscle], target);
               return intensity === 0 ? null : (
                 <Image

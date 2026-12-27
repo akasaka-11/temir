@@ -1,38 +1,50 @@
 # Exercise figure
 
-A 3D model of a person (bones, muscles, hands, plain head) that is posed for an exercise and drawn
-as white line art, five frames per movement. Original work: no third-party drawings are used.
-Only the rendered images go into the app.
+Makes the exercise pictures (five frames per movement, plus a small one for lists) and the muscle map.
+Only the finished images go into the app.
+
+1. **Go** (`fig.exe`) knows the exercises: poses, equipment, camera and working muscles.
+2. **Python + Blender** (`blender/`) put a realistic body into those poses and render it.
+
+The bodies come from the Human Base Meshes bundle v1.4.1 by Blender Studio (public domain, CC0; no credit
+needed): https://www.blender.org/download/demo-files/. The muscle regions and relief, the plain face, the
+clothes and the equipment are made by the scripts here.
+
+## Making the pictures
+
+Needs Go 1.21+, Python 3.12 with numpy, scipy and Pillow, Blender 5.2, Git Bash. `W` is any empty folder.
 
 ```
 go build -o fig.exe .
-./fig.exe squat,lunge draft   # quick check: frames 1, 3, 5
-./fig.exe body_back           # the body alone, to check muscles (also body_front, body_side)
-./fig.exe all                 # every exercise, all frames, into out/ (about 20 s each)
-python -I sheet.py out/sheet.png 320 squat lunge   # frames 1, 3, 5 of several exercises side by side
-python -I make-gif.py out/squat.gif squat
-python -I review.py out/review.png 380 squat lunge  # all five final frames, one exercise per row
-python gallery.py out/gallery.html                 # every animation on one page
+./fig.exe poses                       # out/poses.json: every pose with its equipment and camera
+./fig.exe muscles                     # out/muscles.json: working muscles of every exercise
+bash blender/figures.sh <blender.exe> <human_base_meshes.blend> W     # once: both figures
+
+cd W
+bash render.sh <blender.exe> <full path to out/poses.json>                    # all exercises
+SIZE=1100 FRAMES=15 bash render.sh <blender.exe> <...> squat lunge            # a closer look at two
+python sheet.py sheet.png 1,5 6 squat lunge                                   # side by side
+<blender.exe> -b --factory-startup --python map.py -- W male                  # muscle map, also female
+
+python export.py W        # assets/exercises and exerciseArt.generated.ts
+python export-map.py W    # assets/muscles, muscleMap.generated.ts, exerciseMuscles.generated.ts
 ```
 
-To update the app: `./fig.exe all`, `./fig.exe all thumb` (small pictures for lists: thick outline, no fine
-lines), then `python export.py`. It writes `assets/exercises/` and `exerciseArt.generated.ts`.
+## Where things are
 
-Working muscles are red: `work.go` lists the main (bright) and helping (paler) muscles of every exercise.
-
-The names are the app's `nameKey`s; all 83 built-in exercises are covered. The view is framed
-automatically so that nothing is cut off in any frame. Warnings such as `arm cannot reach, 2.0 cm short`
-mean the pose is impossible for the bone lengths and needs correcting.
-Cardio exercises are cycles (`loop`): their frames repeat 1-5 instead of going up and back down;
-rendering them leaves a marker `out/<name>.loop` that `make-gif.py` reads.
-
-- `body.go` the body itself: change it once and every exercise changes
-- `shapes.go` the two muscle shapes: spindle (biceps) and fan-shaped sheet (lat, pectoral)
-- `rig.go` posing: give the pelvis, feet and grip, knees and elbows are found from the bone lengths
-- `gear.go` parts of equipment: plates, dumbbells, benches, cushions, cable tower, weight stack
+- `work.go` main (bright red) and helping (paler) muscles of every exercise
 - `exercises.go`, `ex_*.go` one short function per exercise plus its camera
-- `sdf.go`, `main.go` geometry, rendering and line extraction
+- `rig.go` posing: give the pelvis, feet and grip, knees and elbows are found from the bone lengths
+- `gear.go` equipment; `blender/gear.py` turns it into meshes
+- `poses.go` writes `out/poses.json`
+- `blender/prep.py`, `mr.py`, `muscles.py`, `body.py` base mesh, muscle regions and relief
+- `blender/cloth1.py`, `remesh.py`, `cloth2.py` shorts, sports top, shoes, hair
+- `blender/pose.py` bends the body: bone weights, twist of the limbs, grip, tight skin at the armpits
+- `blender/studio.py`, `shoot.py`, `map.py` light, materials and rendering
 
-Needs Go 1.21+; the GIF script needs Python with Pillow.
+The names are the app's `nameKey`s; all 83 built-in exercises are covered (`blender/names.txt`). The view is
+framed automatically. Warnings such as `arm cannot reach, 2.0 cm short` mean the pose is impossible for the
+bone lengths. Cardio exercises are cycles (`loop`): their frames repeat instead of going there and back.
 
-The app's muscle map comes from the same body: `fig.exe muscles`, then `python export-map.py`. Run both after changing `work.go`.
+`fig.exe squat draft` still draws the old line-art figure (`body.go`, `shapes.go`, `sdf.go`). It is a quick
+way to check a new pose; the app no longer uses it.

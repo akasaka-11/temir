@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Chip } from '@/components/Chip';
 import { BODY_WEIGHT_KG, bodyMassIndex, bodyWeightToInput, HEIGHT_CM, parseBodyWeight, parseHeight } from '@/lib/body';
 import { formatWeight } from '@/lib/units';
-import { useSettings } from '@/store/settings';
+import { useSettings, type Sex } from '@/store/settings';
 import { colors, radius, spacing, typography } from '@/theme';
+
+const SEXES: readonly Sex[] = ['male', 'female'];
 
 type FieldProps = {
   label: string;
@@ -51,10 +54,10 @@ function BodyField({ label, suffix, initial, error, parse, onChange }: FieldProp
   );
 }
 
-/** Body weight and height: used for the calorie estimate and the body mass index. */
+/** Sex picks the figure of the muscle map; weight and height are for calories and the body mass index. */
 export function BodySection() {
   const { t, i18n } = useTranslation();
-  const { unit, bodyWeightKg, heightCm, setBodyWeightKg, setHeightCm } = useSettings();
+  const { unit, bodyWeightKg, heightCm, sex, setBodyWeightKg, setHeightCm, setSex } = useSettings();
   const lang = i18n.language;
 
   const bmi = bodyWeightKg !== null && heightCm !== null ? bodyMassIndex(bodyWeightKg, heightCm) : null;
@@ -62,6 +65,17 @@ export function BodySection() {
   return (
     <View style={styles.section}>
       <Text style={styles.label}>{t('profile.body.title')}</Text>
+      <Text style={styles.fieldLabel}>{t('profile.body.sex')}</Text>
+      <View style={styles.fields}>
+        {SEXES.map((value) => (
+          <Chip
+            key={value}
+            label={t(`profile.body.${value}`)}
+            selected={value === sex}
+            onPress={() => setSex(value)}
+          />
+        ))}
+      </View>
       <View style={styles.fields}>
         <BodyField
           key={unit} // rebuild the text after switching kg / lb
