@@ -16,7 +16,7 @@ func init() {
 	exercises["cable_crossover"] = Exercise{scene: cableCrossover, az: 14, el: 8}
 	exercises["chest_press_machine"] = Exercise{scene: func(x float64) *Scene { return chestMachine(x, 0) }, az: 48, el: 14}
 	exercises["incline_machine_press"] = Exercise{scene: func(x float64) *Scene { return chestMachine(x, 1) }, az: 48, el: 14}
-	exercises["push_up"] = Exercise{scene: pushUp, az: 62, el: 16}
+	exercises["push_up"] = Exercise{scene: pushUp, az: 26, el: 7}
 	exercises["chest_dip"] = Exercise{scene: chestDip, az: 42, el: 8}
 }
 
@@ -66,11 +66,7 @@ func barPress(x, lean, width float64) *Scene {
 	high := sh.add(V{1, 58, 0})
 	bar := mix(low, high, x)
 	bar[2] = 0
-	out := 1.1
-	if width < 20 {
-		out = .35
-	}
-	p.grip(bar, width, V{1, -.1, 0}, V{.5, -1, out})
+	p.press(bar, width, V{1, -.1, 0})
 	body(s, p)
 	s.barbell(bar, 20, 64)
 	// Uprights with hooks behind the head.
@@ -97,9 +93,9 @@ func dumbbellPress(x, lean float64, fly bool) *Scene {
 			in := V{0, math.Cos(a), -math.Sin(a) * z}
 			p.hold(i, bar, in, V{.1, -math.Cos(a) - .1, math.Sin(a) * z})
 		} else {
-			low := sh.add(p.up.mul(-7)).add(p.front.mul(8)).add(V{0, 0, 17 * z})
-			high := sh.add(V{1, 58, 0})
-			p.hold(i, mix(low, high, x), V{1, -.1, 0}, V{.45, -1, 1.1 * z})
+			// The elbows, not the dumbbells, are 45 degrees away from the trunk.
+			low := p.up.mul(-.7).sub(p.front.mul(lerp(.3, .55, -(lean+48)/42))).add(V{0, 0, .7 * z})
+			p.stack(i, swing(low, V{.1, 1, .08 * z}, x), yUp, V{1, 0, 0})
 		}
 	}
 	body(s, p)

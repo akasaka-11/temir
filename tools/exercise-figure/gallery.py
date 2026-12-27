@@ -25,7 +25,7 @@ ru = json.load(open(f"{APP}/locales/ru.json", encoding="utf-8"))
 
 def animation(name):
     order = CYCLE if os.path.exists(f"out/{name}.loop") else UP_DOWN
-    frames = [Image.open(f"out/{name}-{n}.png").convert("L").resize((cell, cell), Image.LANCZOS).quantize(24) for n, _ in order]
+    frames = [Image.open(f"out/{name}-{n}.png").convert("RGB").resize((cell, cell), Image.LANCZOS).quantize(48) for n, _ in order]
     data = io.BytesIO()
     frames[0].save(data, "GIF", save_all=True, append_images=frames[1:], duration=[ms for _, ms in order], loop=0)
     return base64.b64encode(data.getvalue()).decode()

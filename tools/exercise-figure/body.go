@@ -151,13 +151,16 @@ func body(s *Scene, p Pose) {
 	head(s, p, t)
 	for i, z := range []float64{1, -1} {
 		t.z = z
+		s.now = tag{side: i + 1}
 		a := seg(p.shoulder[i], p.elbow[i], p.flexU[i], z)
 		front(s, t, p, a)
 		back(s, t, p, i, a)
 		arm(s, t, p, i, a, z)
 		leg(s, p, i, z)
 	}
+	s.now = tag{zone: seatZone(p)}
 	shorts(s, p, t)
+	s.now = tag{}
 }
 
 func head(s *Scene, p Pose, t Trunk) {
@@ -184,6 +187,9 @@ func front(s *Scene, t Trunk, p Pose, a Seg) {
 	sh := a.a
 	in := func(d float64) V { return a.at(d, 2.2, .6) }
 	// Pectoral: a fan from the breastbone and collarbone to the upper arm.
+	// The collarbone part ends on a line from the top of the breastbone to the armpit.
+	seam := in(.23).sub(t.on(36.5, 7, .5)).norm()
+	s.now.zone = above(t.on(36.5, 7, .5), ortho(t.u, seam), mPecUp, mPecLow, s.now.side)
 	s.muscle(.9, sheet([][]V{
 		{t.on(44, 10, .3), t.on(43.6, 34, .9), mix(t.on(43, 58, 1.4), sh, .35), in(.16)},
 		{t.on(39, 7, .5), t.on(39, 28, 1.3), mix(t.on(39, 52, 1.9), in(.2), .25), in(.21)},
@@ -195,6 +201,7 @@ func front(s *Scene, t Trunk, p Pose, a Seg) {
 		{1.0, 2.5, 2.7, 1.4},
 		{.7, 1.6, 1.7, .9},
 	}))
+	s.now.zone, s.now.m = nil, mNone
 	s.tubes(.8, []float64{1.0, .8, 1.0}, t.at(47, 5.4, 1.8), mix(t.at(47.8, 5.0, 2), sh.add(t.u.mul(3.6)), .5).add(t.f.mul(.8)), sh.add(t.u.mul(3.4)).add(side.mul(-2.5*t.z)))
 
 	// Rectus abdominis: three blocks and a long lower part.
@@ -204,11 +211,13 @@ func front(s *Scene, t Trunk, p Pose, a Seg) {
 		n := ortho(t.at(h, 1, 0).sub(t.at(h, 0, 0)).mul(math.Cos(deg*math.Pi/180*.7)).add(side.mul(t.z*math.Sin(deg*math.Pi/180*.7))), up)
 		s.push(&Prim{kind: kBox, c: c, u: up, f: n, s: up.cross(n), r: V{half, 1.25, wide}, r1: 1.2, k: .7, group: gSkin})
 	}
+	s.now.m = mAbs
 	block(25.6, 2.9, 14, 3.0)
 	block(19.6, 2.8, 14, 3.1)
 	block(13.8, 2.7, 13.5, 3.0)
 	s.tubes(.9, []float64{1.9, 2.0, 1.2, .8}, t.on(9.6, 13, -.9), t.on(6, 12, -1.2), t.on(1, 10, -1.6), t.on(-4, 7, -2))
 
+	s.now.m = mOblique
 	// External oblique, with the fingers of serratus above it.
 	s.muscle(1.1, sheet([][]V{
 		{t.on(22, 40, -.3), t.on(23.5, 62, .1), t.on(23, 88, .2), t.on(22, 108, 0)},
@@ -237,9 +246,11 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 	}
 	in := func(d float64) V { return a.at(d, 1.0, -2.0) }
 
+	s.now.m = mErector
 	// Spinal erectors: two columns beside the spine.
 	s.tubes(1.2, []float64{.8, 2.2, 2.3, 1.4}, t.on(-1, 171, -2), t.on(9, 166, -.4), t.on(18, 166, -.4), t.on(30, 168, -.8))
 
+	s.now.m = mLat
 	// Latissimus: from the lower spine, wrapping the ribs, up to the arm.
 	s.muscle(.8, sheet([][]V{
 		{t.on(29, 176, .1), t.on(29.5, 158, .6), mix(tip, t.on(32, 125, 1.5), .5), mix(t.on(36, 104, 2.4), in(.12), .55), in(.16)},
@@ -248,6 +259,7 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 		{t.on(7, 174, -.2), t.on(14, 148, .1), t.on(21, 121, .7), mix(t.on(28, 95, .9), in(.24), .2), in(.27)},
 	}, [][]float64{{.4, .9, 1.5, 1.9, 1.2}, {.4, 1.2, 2.0, 2.2, 1.3}, {.4, 1.1, 1.9, 1.9, 1.2}, {.3, .6, 1.0, 1.1, .8}}))
 
+	s.now.m = mBlade
 	// Teres major and infraspinatus fill the blade between lat and rear deltoid.
 	s.tubes(.6, []float64{1.3, 1.9, 1.7, 1.0}, tip, mix(tip, backOf(.12, -1), .4).sub(t.f.mul(.7)), mix(tip, backOf(.12, -1), .72).sub(t.f.mul(.3)), backOf(.17, -1.5).add(t.f.mul(1.5)))
 	s.muscle(.6, sheet([][]V{
@@ -259,6 +271,7 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 	// Trapezius: a kite from the skull to the middle of the back, reaching to the shoulder.
 	skull := p.neck.add(p.headU.mul(11.5)).add(p.headF.mul(-3.6))
 	neck := t.at(53, -6.0, 0).add(p.headU.sub(t.u).mul(3))
+	s.now.zone = above(t.on(46.5, 178, 1), t.u, mTrapUp, mTrapMid, s.now.side)
 	s.muscle(.9, sheet([][]V{
 		{skull.add(side.mul(.8 * t.z)), skull.add(side.mul(2.4 * t.z)), skull.add(side.mul(4.0 * t.z)).add(p.headF.mul(1.2))},
 		{neck.add(side.mul(.6 * t.z)), neck.add(side.mul(4.2 * t.z)).add(t.f.mul(1.8)), neck.add(side.mul(6.6 * t.z)).add(t.f.mul(5.5)).sub(t.u.mul(1))},
@@ -270,6 +283,7 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 }
 
 func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
+	s.now = tag{side: i + 1}
 	e, w := p.elbow[i], p.wrist[i]
 	x := p.flex[i]
 	sh := a.a
@@ -285,13 +299,17 @@ func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
 	lat := a.u.cross(fw).mul(z)
 	// Between "outer side of the bone" and "outer side of the body": the shoulder cap follows both.
 	cap := ortho(a.o.add(lat.mul(.6)).add(side.mul(.8*z)).add(t.u.mul(.5)), a.u)
+	s.now.m = mDeltF
 	head(top.add(t.f.mul(3.0)).sub(side.mul(1.8*z)), a.at(.13, 0, 0).add(fw.mul(2.9)).add(cap.mul(1.8)), 3.1)
+	s.now.m = mDeltS
 	head(top.add(side.mul(.6*z)), a.at(.12, 0, 0).add(cap.mul(3.6)), 3.4)
+	s.now.m = mDeltR
 	head(top.sub(t.f.mul(3.4)).sub(side.mul(1.8*z)), a.at(.13, 0, 0).sub(fw.mul(2.7)).add(cap.mul(1.9)), 3.1)
 
 	f := seg(e, w, p.flexF[i], z)
 	crook := ortho(a.f.sub(a.u), f.u) // inner side of the elbow
 
+	s.now.m = mBiceps
 	// Biceps: two heads side by side, shorter and thicker when the elbow bends.
 	bulge := 2.55 + .75*x
 	for _, q := range []struct{ o, k float64 }{{1.15, .8}, {-1.25, .5}} {
@@ -299,15 +317,18 @@ func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
 			a.at(.10, 1.8, q.o*.6), a.at(.34, 2.5, q.o), a.at(.56-.04*x, 2.9+.6*x, q.o), a.at(.80-.06*x, 2.4+.3*x, q.o*.8), a.at(1, 1.8, 0).add(f.u.mul(1.5)))
 	}
 	s.tubes(.8, []float64{1.0, 1.9, 1.8, 1.0}, a.at(.48, .4, 2.3), a.at(.68, .7, 2.4), a.at(.86, .9, 2.1), a.at(1.0, .8, 1.0))
+	s.now.m = mTriceps
 	// Triceps: long and lateral heads make a horseshoe above the flat tendon.
 	tr := 1 + .12*(1-x)
 	s.tubes(.7, []float64{1.3, 2.7 * tr, 2.8 * tr, 1.4}, a.at(.06, -2.0, -1.8), a.at(.32, -2.7, -1.8), a.at(.55, -2.8, -1.5), a.at(.80, -2.2, -.7))
 	s.tubes(.7, []float64{1.2, 2.5 * tr, 2.2 * tr, 1.0}, a.at(.18, -1.6, 2.0), a.at(.38, -2.4, 2.0), a.at(.56, -2.4, 1.8), a.at(.76, -2.0, 1.0))
+	s.now.m = mNone
 	s.cone(a.at(.55, -2.2, 0), a.at(.98, -1.3, 0), 1.7, 1.5, .9, gSkin)
 
 	// Forearm: the muscles start at the elbow and turn with the hand.
 	s.cone(f.at(0, 0, 0), f.at(1, 0, 0), 2.6, 2.2, 1.5, gSkin)
 	s.ell(e.sub(crook.mul(1.3)), f.u, crook, 2.4, 1.7, 1.9, 1.2, gSkin)
+	s.now.m = mForearm
 	out := ortho(a.o, f.u)
 	s.tubes(.8, []float64{1.0, 2.1, 1.9, 1.0, .7}, a.at(.74, .4, 2.2), e.add(out.mul(2.4)).add(crook.mul(1.0)).add(f.u.mul(1.5)),
 		f.at(.28, 0, 0).add(out.mul(1.3)).add(crook.mul(1.0)).add(f.o.mul(1.1)), f.at(.6, .2, 2.0), f.at(.95, .2, 1.9))
@@ -316,6 +337,7 @@ func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
 	s.tubes(.7, []float64{1.0, 2.2, 2.1, 1.3, .9}, a.at(.95, -.4, 2.2), f.at(.16, -.9, 0).add(out.mul(1.7)).sub(crook.mul(.7)),
 		f.at(.36, -1.3, 0).add(out.mul(.8)).sub(crook.mul(.3)), f.at(.66, -1.1, .4), f.at(.96, -.8, .2))
 	s.tubes(.8, []float64{1.0, 1.7, 1.4, .9}, e.sub(crook.mul(1.6)).add(f.u.mul(1.5)), f.at(.26, -.8, 0).sub(out.mul(1.6)).sub(crook.mul(.9)), f.at(.55, -.9, -1.3), f.at(.92, -.4, -1.7))
+	s.now.m = mNone
 	s.ell(f.at(.98, 0, 0), f.u, f.f, 3, 1.8, 2.7, 1.5, gSkin)
 	if p.flat[i] != (V{}) {
 		openHand(s, w, p.flat[i], p.palm[i], z)
@@ -381,19 +403,24 @@ func shinFront(p Pose, i int) V {
 }
 
 func leg(s *Scene, p Pose, i int, z float64) {
+	s.now = tag{side: i + 1}
 	h, k, a := p.hip[i], p.knee[i], p.ankle[i]
 	t := seg(h, k, thighFront(p, i), z)
 	c := seg(k, a, shinFront(p, i), z)
 	s.cone(t.at(0, 0, 0), t.at(1, 0, 0), 6.6, 4.2, 3, gSkin)
+	s.now.m = mQuads
 	// Quadriceps: rectus in the middle, the outer sweep and the teardrop above the knee.
 	s.tubes(.9, []float64{2.4, 3.9, 3.4, 1.5}, t.at(.02, 3.4, 1.4), t.at(.36, 4.5, .9), t.at(.68, 3.9, .4), t.at(.93, 3.4, 0))
 	s.tubes(.8, []float64{2.6, 4.0, 3.5, 1.4}, t.at(.08, .8, 4.6), t.at(.42, 1.8, 4.6), t.at(.74, 2.0, 3.6), t.at(.94, 2.5, 2.2))
 	s.tubes(.8, []float64{1.6, 3.0, 3.2, 1.3}, t.at(.36, 1.8, -3.0), t.at(.64, 2.0, -3.6), t.at(.84, 2.0, -3.4), t.at(.98, 2.3, -2.0))
+	s.now.m = mAdductor
 	s.tubes(1.2, []float64{3.4, 4.0, 2.8, 1.2}, t.at(-.02, -.5, -3.4), t.at(.25, -.6, -3.8), t.at(.52, -.9, -3.4), t.at(.86, -1.2, -3.2))
+	s.now.m = mHam
 	// Hamstrings end on both sides of the hollow of the knee.
 	s.tubes(.8, []float64{2.8, 3.7, 3.0, 1.2, .8}, t.at(.04, -3.6, 1.2), t.at(.34, -4.0, 2.2), t.at(.62, -3.5, 2.6), t.at(.92, -2.2, 3.4), c.at(.07, -1.2, 3.5))
 	s.tubes(.8, []float64{2.8, 3.6, 2.8, 1.1, .8}, t.at(.04, -3.6, -1.2), t.at(.36, -4.2, -1.6), t.at(.64, -3.5, -2.2), t.at(.92, -2.2, -3.2), c.at(.08, -1.0, -3.2))
 
+	s.now.m = mNone
 	// Knee: joint, kneecap and its tendon.
 	kf := t.f.add(c.f).norm()
 	s.ell(k, c.u, c.f, 4.6, 3.9, 4.6, 2.2, gSkin)
@@ -402,14 +429,19 @@ func leg(s *Scene, p Pose, i int, z float64) {
 
 	s.cone(c.at(0, 0, 0), c.at(1, 0, 0), 3.7, 2.7, 2, gSkin)
 	s.cone(c.at(.12, 2.0, -.6), c.at(.9, 1.2, -.6), 1.8, 1.5, 1.4, gSkin)
+	s.now.m = mSoleus
 	// Calf: two heads over the wide soleus, joined by the Achilles tendon.
 	s.tubes(.9, []float64{1.3, 2.1, 1.8, 1.0}, c.at(.24, -1.4, 2.6), c.at(.45, -1.6, 2.4), c.at(.62, -1.7, 1.7), c.at(.84, -2.0, .5))
 	s.tubes(.9, []float64{1.3, 2.1, 1.8, 1.0}, c.at(.24, -1.4, -2.6), c.at(.47, -1.6, -2.3), c.at(.64, -1.7, -1.6), c.at(.84, -2.0, -.5))
+	s.now.m = mCalf
 	s.tubes(.6, []float64{1.5, 3.2, 3.0, .9}, c.at(-.04, -2.4, 1.8), c.at(.16, -3.2, 2.0), c.at(.32, -3.2, 1.9), c.at(.50, -2.4, 1.0))
 	s.tubes(.6, []float64{1.5, 3.4, 3.3, .9}, c.at(-.04, -2.4, -1.8), c.at(.17, -3.3, -2.1), c.at(.35, -3.3, -2.0), c.at(.55, -2.4, -1.0))
+	s.now.m = mNone
 	s.cone(c.at(.52, -2.4, 0), c.at(1.02, -2.6, 0), 1.7, 1.1, 1.4, gSkin)
+	s.now.m = mShin
 	s.tubes(.9, []float64{1.2, 2.1, 1.7, .8}, c.at(.07, 1.6, 2.2), c.at(.27, 1.8, 2.0), c.at(.55, 1.5, 1.2), c.at(.92, 1.6, -.4))
 	s.tubes(.9, []float64{1.1, 1.6, 1.3, .8}, c.at(.08, 0, 3.4), c.at(.34, -.1, 3.2), c.at(.62, -.3, 2.6), c.at(.94, -.9, 2.2))
+	s.now.m = mNone
 	s.ell(c.at(.98, 0, 1.9), c.u, c.f, 1.7, 1.6, 1.5, 1, gSkin)
 	s.ell(c.at(.95, 0, -1.9), c.u, c.f, 1.7, 1.6, 1.5, 1, gSkin)
 	shoe(s, a, k.sub(a).norm().add(shinFront(p, i).mul(.6)), p.toes[i], z)

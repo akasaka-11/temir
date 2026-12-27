@@ -15,7 +15,7 @@ func init() {
 	add("rowing_machine", 66, 14, false, rower)
 	add("elliptical", 60, 12, true, elliptical)
 	add("stair_climber", 62, 12, true, stairs)
-	add("jump_rope", 28, 8, true, jumpRope)
+	add("jump_rope", 152, 8, true, jumpRope)
 	add("swimming", 58, 28, true, swimming)
 }
 

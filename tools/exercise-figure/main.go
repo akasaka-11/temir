@@ -16,6 +16,8 @@ type Buf struct {
 	z  []float64
 	id []int
 	lb []int // label of the muscle or part
+	// heat is how strongly the working muscle at this pixel is marked, 0..1.
+	heat []float64
 }
 
 func camera(az, el float64) (dir, right, up V) {
@@ -25,9 +27,9 @@ func camera(az, el float64) (dir, right, up V) {
 	return dir, right, right.cross(dir)
 }
 
-func render(s *Scene, n int, az, el, size float64, center V) *Buf {
+func render(s *Scene, n int, az, el, size float64, center V, wk Work, heat map[Muscle]float64) *Buf {
 	dir, right, up := camera(az, el)
-	b := &Buf{n, make([]float64, n*n), make([]int, n*n), make([]int, n*n)}
+	b := &Buf{n, make([]float64, n*n), make([]int, n*n), make([]int, n*n), make([]float64, n*n)}
 	var wg sync.WaitGroup
 	const tile = 8
 	px := size / float64(n)
@@ -69,6 +71,9 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 							}
 							if id < 0 {
 								t = 700
+							}
+							if id >= 0 && len(heat) > 0 {
+								b.heat[y*n+x] = s.heatAt(lb, o.add(dir.mul(t)), heat, wk.side)
 							}
 							b.z[y*n+x], b.id[y*n+x], b.lb[y*n+x] = t, id, lb
 						}
@@ -278,18 +283,18 @@ func thumb(name string, e Exercise) {
 	}
 	current = name + " (thumb)"
 	center, size := fit(e, func(int) float64 { return x })
-	b := render(e.scene(x), n, e.az, e.el, size, center)
+	b := render(e.scene(x), n, e.az, e.el, size, center, work[name], heatOf(name))
 	line, fill := ink(b, size)
 	for j, v := range line {
 		if v < 1 {
 			line[j] = 0
 		}
 	}
-	save("out/"+name+"-thumb.png", n, k, 4.2, line, fill)
+	save("out/"+name+"-thumb.png", n, k, 4.2, line, fill, b.heat)
 }
 
 // save thickens the outline to a disc of radius r and averages k x k pixels.
-func save(path string, n, k int, r float64, line, fill []float64) {
+func save(path string, n, k int, r float64, line, fill, heat []float64) {
 	out := make([]float64, n*n)
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
@@ -317,16 +322,21 @@ func save(path string, n, k int, r float64, line, fill []float64) {
 	img := image.NewRGBA(image.Rect(0, 0, m, m))
 	for y := 0; y < m; y++ {
 		for x := 0; x < m; x++ {
-			l, f := 0.0, 0.0
+			l, f, h := 0.0, 0.0, 0.0
 			for j := 0; j < k; j++ {
 				for i := 0; i < k; i++ {
 					l += out[(y*k+j)*n+x*k+i]
 					f += fill[(y*k+j)*n+x*k+i]
+					h += heat[(y*k+j)*n+x*k+i]
 				}
 			}
-			l, f = l/float64(k*k), f/float64(k*k)
-			v := uint8(math.Min(255, 21+234*math.Min(1, l*1.1)+f*(1-l)))
-			img.Set(x, y, color.RGBA{v, v, v, 255})
+			l, f, h = l/float64(k*k), f/float64(k*k), h/float64(k*k)
+			// Working muscles are red: the same light, another colour. Lines stay white.
+			tint := func(red, base float64) uint8 {
+				c := 21 + f*(1-h) + (base+f*red)*h
+				return uint8(math.Min(255, 21+(c-21)*(1-l)+234*math.Min(1, l*1.1)))
+			}
+			img.Set(x, y, color.RGBA{tint(1.25, 62), tint(.22, 0), tint(.20, 2), 255})
 		}
 	}
 	w, err := os.Create(path)
@@ -343,7 +353,7 @@ func fit(e Exercise, phase func(int) float64) (center V, size float64) {
 	mid := V{0, 90, 0}
 	x0, y0, x1, y1 := n, n, 0, 0
 	for i := 1; i <= 5; i++ {
-		b := render(e.scene(phase(i)), n, e.az, e.el, wide, mid)
+		b := render(e.scene(phase(i)), n, e.az, e.el, wide, mid, Work{}, nil)
 		for j, id := range b.id {
 			if id >= 0 {
 				x0, x1 = min(x0, j%n), max(x1, j%n)
@@ -403,9 +413,9 @@ func main() {
 		center, size := fit(e, phase)
 		for _, i := range frames {
 			current = fmt.Sprintf("%s-%d", name, i)
-			b := render(e.scene(phase(i)), n, e.az, e.el, size, center)
+			b := render(e.scene(phase(i)), n, e.az, e.el, size, center, work[name], heatOf(name))
 			l, f := ink(b, size)
-			save(fmt.Sprintf("out/%s-%d.png", name, i), n, 2, 2.3*float64(n)/1200, l, f)
+			save(fmt.Sprintf("out/%s-%d.png", name, i), n, 2, 2.3*float64(n)/1200, l, f, b.heat)
 		}
 	}
 	if !found {

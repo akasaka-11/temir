@@ -17,9 +17,9 @@ order = LOOP if all(cyclic) else ORDER
 size = 600 if len(names) == 1 else 420
 frames = []
 for number, _ in order:
-    sheet = Image.new("L", (size * len(names), size), 21)
+    sheet = Image.new("RGB", (size * len(names), size), (21, 21, 21))
     for i, name in enumerate(names):
-        frame = Image.open(f"out/{name}-{number}.png").convert("L").resize((size, size), Image.LANCZOS)
+        frame = Image.open(f"out/{name}-{number}.png").convert("RGB").resize((size, size), Image.LANCZOS)
         sheet.paste(frame, (i * size, 0))
-    frames.append(sheet.quantize(32))
+    frames.append(sheet.quantize(96))
 frames[0].save(output, save_all=True, append_images=frames[1:], duration=[ms for _, ms in order], loop=0)

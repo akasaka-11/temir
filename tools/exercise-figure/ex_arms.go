@@ -58,7 +58,7 @@ func overheadPress(x, plate float64) *Scene {
 	high := V{p.neck[0] + 1, sh[1] + 57, 0}
 	bar := mix(low, high, x)
 	bar[0] += 7 * x * (1 - x) // around the face
-	p.grip(bar, 27, V{1, .15, 0}, V{lerp(.1, .35, x), -1, .75})
+	p.press(bar, 27, V{1, .15, 0})
 	body(s, p)
 	s.barbell(bar, plate, 60)
 	return s
@@ -71,24 +71,20 @@ func seatedPress(x float64, arnold bool) *Scene {
 	p.feet(41, ankleUp, 20, .25, V{.2, 1, 0})
 	for i, z := range []float64{1, -1} {
 		p.shoulder[i] = p.shoulder[i].add(V{0, 4.5 * x, -1.5 * x * z})
-		sh := p.shoulder[i]
-		low, high := sh.add(V{4, 9, 21 * z}), sh.add(V{2, 57, 1 * z})
-		palm, pole := V{1, 0, 0}, V{.25, -1, .9 * z}
-		if arnold {
-			// Palms start facing the chest and turn outwards on the way up.
-			a := math.Min(1, x*1.35) * math.Pi
-			low = sh.add(V{23, 1, -4 * z})
-			palm = V{-math.Cos(a), 0, math.Sin(a) * z}
-			pole = V{lerp(.9, .25, math.Min(1, 2*x)), -1, lerp(.05, .9, math.Min(1, 2*x)) * z}
-			mid := sh.add(V{9, 24, 17 * z})
-			if x < .5 {
-				p.hold(i, mix(low, mid, 2*x), palm, pole)
-			} else {
-				p.hold(i, mix(mid, high, 2*x-1), palm, pole)
-			}
+		low, top, palm := V{.42, -.5, .72 * z}, V{.06, 1, .1 * z}, V{1, 0, 0}
+		if !arnold {
+			p.stack(i, swing(low, top, x), yUp, palm)
 			continue
 		}
-		p.hold(i, mix(low, high, x), palm, pole)
+		// Palms start facing the chest and turn outwards on the way up.
+		a := math.Min(1, x*1.35) * math.Pi
+		palm = V{-math.Cos(a), 0, math.Sin(a) * z}
+		front, open := V{.75, -.66, .05 * z}, V{.38, -.05, .92 * z}
+		if x < .5 {
+			p.stack(i, swing(front, open, 2*x), yUp, palm)
+		} else {
+			p.stack(i, swing(open, top, 2*x-1), yUp, palm)
+		}
 	}
 	body(s, p)
 	s.dumbbell(&p, 0)

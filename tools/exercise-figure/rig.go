@@ -122,6 +122,44 @@ func (p *Pose) hold(i int, bar, palm, pole V) {
 	p.setArm(i, ortho(palm, f), pole)
 }
 
+// stack holds a dumbbell with the forearm kept upright (fore = up or down), so that the dumbbell
+// stays level and only the elbow travels. upper is the direction from the shoulder to the elbow.
+func (p *Pose) stack(i int, upper, fore, palm V) {
+	p.elbow[i] = p.shoulder[i].add(upper.norm().mul(upperArm))
+	p.wrist[i] = p.elbow[i].add(fore.mul(foreArm))
+	p.flat[i] = V{}
+	palm = ortho(palm, fore)
+	p.bar[i] = p.wrist[i].add(fore.mul(8)).add(palm.mul(2.5))
+	p.setArm(i, palm, upper.sub(fore))
+}
+
+// press closes both hands on a barbell and puts the elbows under it, forearms as upright as possible.
+func (p *Pose) press(bar V, width float64, palm V) {
+	for i, z := range []float64{1, -1} {
+		at := V{bar[0], bar[1], width * z}
+		u := at.sub(p.shoulder[i]).norm()
+		a := ortho(yUp.mul(-1).add(xFwd.mul(.2)), u)
+		b := u.cross(a)
+		best, pole := -2.0, a
+		for deg := -90.0; deg <= 90; deg += 2 {
+			r := deg * math.Pi / 180
+			q := a.mul(math.Cos(r)).add(b.mul(math.Sin(r)))
+			p.hold(i, at, palm, q)
+			if v := p.wrist[i].sub(p.elbow[i]).norm()[1]; v > best {
+				best, pole = v, q
+			}
+		}
+		p.hold(i, at, palm, pole)
+	}
+}
+
+// swing turns direction a into b along the shortest arc.
+func swing(a, b V, t float64) V {
+	a, b = a.norm(), b.norm()
+	w := math.Acos(math.Max(-1, math.Min(1, a.dot(b))))
+	return a.mul(math.Sin((1 - t) * w)).add(b.mul(math.Sin(t * w))).norm()
+}
+
 // place puts an open hand on a surface: at is under the palm, fingers is where they point.
 func (p *Pose) place(i int, at, fingers, palm, pole V) {
 	w := at.sub(fingers.mul(6)).sub(palm.mul(3.2))

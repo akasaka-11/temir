@@ -11,9 +11,9 @@ func init() {
 	add("hanging_leg_raise", 52, 6, hangingLegRaise)
 	add("cable_crunch", 62, 12, cableCrunch)
 	add("russian_twist", 14, 22, russianTwist)
-	add("ab_wheel_rollout", 64, 14, abWheel)
+	add("ab_wheel_rollout", 64, 5, abWheel)
 	add("wrist_curl", 18, 20, wristCurl)
-	add("kettlebell_swing", 52, 10, kettlebellSwing)
+	add("kettlebell_swing", 108, 10, kettlebellSwing)
 	add("clean_and_press", 40, 8, cleanAndPress)
 }
 
@@ -39,8 +39,8 @@ func plank(x float64) *Scene {
 func crunch(x float64) *Scene {
 	s := &Scene{}
 	s.mat(-88, 72)
-	p := curled(V{0, 12, 0}, lerp(-90, -86, x), lerp(2, 44, x))
-	top := lerp(-88, -42, x)
+	p := curled(V{0, 12, 0}, lerp(-90, -88, x), lerp(2, 34, x))
+	top := lerp(-88, -54, x)
 	p.lookAt(top + 12)
 	p.feet(38, ankleUp, 12, .14, V{.25, 1, 0})
 	head := p.neck.add(p.headU.mul(14))

@@ -18,6 +18,8 @@ python gallery.py out/gallery.html                 # every animation on one page
 To update the app: `./fig.exe all`, `./fig.exe all thumb` (small pictures for lists: thick outline, no fine
 lines), then `python export.py`. It writes `assets/exercises/` and `exerciseArt.generated.ts`.
 
+Working muscles are red: `work.go` lists the main (bright) and helping (paler) muscles of every exercise.
+
 The names are the app's `nameKey`s; all 83 built-in exercises are covered. The view is framed
 automatically so that nothing is cut off in any frame. Warnings such as `arm cannot reach, 2.0 cm short`
 mean the pose is impossible for the bone lengths and needs correcting.

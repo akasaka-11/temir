@@ -114,6 +114,8 @@ func (p *Prim) dist(q V) float64 {
 type Scene struct {
 	groups [][]*Prim
 	labels int
+	now    tag   // muscle of the shapes added next
+	tags   []tag // by label
 	// towerTop is the height of the next cable tower; 0 = the usual 208 cm.
 	towerTop float64
 }
@@ -152,6 +154,10 @@ func (p *Prim) bound() {
 func (s *Scene) push(p *Prim) *Prim {
 	s.labels++
 	p.label = s.labels
+	for len(s.tags) <= p.label {
+		s.tags = append(s.tags, tag{})
+	}
+	s.tags[p.label] = s.now
 	for len(s.groups) <= p.group {
 		s.groups = append(s.groups, nil)
 	}

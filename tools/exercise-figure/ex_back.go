@@ -6,15 +6,15 @@ func init() {
 	add := func(name string, az, el float64, f func(float64) *Scene) {
 		exercises[name] = Exercise{scene: f, az: az, el: el}
 	}
-	add("deadlift", 48, 12, func(x float64) *Scene { return pullFromFloor(x, 25) })
-	add("romanian_deadlift", 56, 12, romanianDeadlift)
+	add("deadlift", 122, 12, func(x float64) *Scene { return pullFromFloor(x, 25) })
+	add("romanian_deadlift", 122, 12, romanianDeadlift)
 	add("chin_up", 212, 6, chinUp)
 	add("lat_pulldown", 214, 12, latPulldown)
-	add("barbell_row", 52, 12, barbellRow)
-	add("dumbbell_row", 58, 16, dumbbellRow)
+	add("barbell_row", 128, 12, barbellRow)
+	add("dumbbell_row", 112, 16, dumbbellRow)
 	add("seated_cable_row", 128, 16, cableRow)
-	add("t_bar_row", 46, 16, tBarRow)
-	add("back_extension", 62, 12, backExtension)
+	add("t_bar_row", 132, 16, tBarRow)
+	add("back_extension", 112, 12, backExtension)
 	add("shrug", 205, 8, shrug)
 	add("chest_supported_row", 130, 22, chestSupportedRow)
 	add("straight_arm_pulldown", 128, 10, straightArmPulldown)
@@ -153,10 +153,7 @@ func dumbbellRow(x float64) *Scene {
 	kneeY := p.knee[1][1]
 	pad := kneeY - 5.5
 	p.place(1, V{32, pad, -17}, xFwd, V{0, -1, 0}, V{-.5, 0, -1})
-	sh := p.shoulder[0]
-	low := sh.add(V{3, -61, 2})
-	high := p.pelvis.add(V{9, -3, 24})
-	p.hold(0, mix(low, high, x), V{0, 0, -1}, V{-1, lerp(0, 1.2, x), .25})
+	p.stack(0, swing(V{.06, -1, .06}, V{-.84, .5, .2}, x), yUp.mul(-1), V{0, 0, -1})
 	body(s, p)
 	s.dumbbell(&p, 0)
 	s.bench(V{0, pad, -11}, xFwd, 49)
@@ -256,7 +253,7 @@ func backExtension(x float64) *Scene {
 		p.toes[i] = rot(leg - 90)
 		// Arms are crossed over the chest.
 		sh := p.shoulder[i]
-		at := sh.sub(p.chestU.mul(9)).add(p.chestF.mul(14)).add(V{0, 0, -27 * z})
+		at := sh.sub(p.chestU.mul(9)).add(p.chestF.mul(12.5)).add(V{0, 0, -21 * z})
 		p.place(i, at.add(p.chestF.mul(2.5*float64(i))), V{0, 0, -z}.add(p.chestU.mul(.5)).norm(), p.chestF.mul(-1), p.chestU.mul(-1).add(p.chestF.mul(.3)).add(V{0, 0, .3 * z}))
 	}
 	body(s, p)
@@ -300,10 +297,7 @@ func chestSupportedRow(x float64) *Scene {
 	p.lookAt(lean * .8)
 	for i, z := range []float64{1, -1} {
 		p.onBall(i, V{-58, 0, 15 * z}, 32, V{1, 0, 0})
-		sh := p.shoulder[i]
-		low := sh.add(V{1, -60.5, 3 * z})
-		high := p.pelvis.add(p.up.mul(20)).add(V{0, 0, 29 * z}).sub(p.front.mul(1))
-		p.hold(i, mix(low, high, x), V{0, 0, -z}, V{-1, lerp(-.1, .55, x), .55 * z})
+		p.stack(i, swing(V{.04, -1, .08 * z}, V{-.86, .3, .5 * z}, x), yUp.mul(-1), V{0, 0, -z})
 	}
 	body(s, p)
 	s.dumbbell(&p, 0)

@@ -2,7 +2,7 @@
 
 Usage: python tools/exercise-figure/export.py
 Needs out/<name>-{1..5}.png (fig.exe all) and out/<name>-thumb.png (fig.exe all thumb).
-Writes assets/exercises/<name_key>-{thumb,1..5}.png (white on transparent) and
+Writes assets/exercises/<name_key>-{thumb,1..5}.png (transparent, working muscles in red) and
 src/features/exercises/exerciseArt.generated.ts.
 """
 import re
@@ -15,22 +15,41 @@ ROOT = HERE.parent.parent
 OUT = ROOT / "assets" / "exercises"
 FRAME_SIZE, THUMB_SIZE = 480, 168
 BACKGROUND = 21  # grey level behind the figure in the rendered images
-GAMMA = 0.6  # more of the 16 levels go to the dark shading, where steps are easier to see
+COLORS = 64
 
 
-def convert(source: Path, target: Path, size: int) -> None:
-    grey = Image.open(source).convert("L").resize((size, size), Image.LANCZOS)
-    level = [round(max(0, (v - BACKGROUND) / (255 - BACKGROUND)) ** GAMMA * 15) for v in range(256)]
-    image = Image.frombytes("P", grey.size, grey.point(level).tobytes())
-    image.putpalette([255] * 48)
-    alpha = bytes(round((i / 15) ** (1 / GAMMA) * 255) for i in range(16))
-    image.save(target, optimize=True, bits=4, transparency=alpha)
+def load(source: Path, size: int) -> Image.Image:
+    return Image.open(source).convert("RGB").resize((size, size), Image.LANCZOS)
+
+
+def see_through(color):
+    """The colour and opacity that give `color` on the rendered background and fade on any other."""
+    alpha = max(0, (max(color) - BACKGROUND) / (255 - BACKGROUND))
+    if alpha < 0.02:
+        return (255, 255, 255), 0
+    return tuple(max(0, min(255, round((c - BACKGROUND * (1 - alpha)) / alpha))) for c in color), round(alpha * 255)
+
+
+def save_all(images, targets) -> None:
+    # All pictures of one exercise share a palette, so that colours do not flicker between frames.
+    strip = Image.new("RGB", (images[0].width, sum(i.height for i in images)))
+    y = 0
+    for image in images:
+        strip.paste(image, (0, y))
+        y += image.height
+    palette = strip.quantize(COLORS, kmeans=2, dither=Image.Dither.NONE)
+    colors = palette.getpalette()[: COLORS * 3]
+    parts = [see_through(colors[i : i + 3]) for i in range(0, len(colors), 3)]
+    for image, target in zip(images, targets):
+        out = image.quantize(palette=palette, dither=Image.Dither.NONE)
+        out.putpalette([c for color, _ in parts for c in color])
+        out.save(target, optimize=True, transparency=bytes(alpha for _, alpha in parts))
 
 
 def write(name: str) -> str:
-    convert(HERE / f"out/{name}-thumb.png", OUT / f"{name}-thumb.png", THUMB_SIZE)
-    for n in range(1, 6):
-        convert(HERE / f"out/{name}-{n}.png", OUT / f"{name}-{n}.png", FRAME_SIZE)
+    frames = [load(HERE / f"out/{name}-{n}.png", FRAME_SIZE) for n in range(1, 6)]
+    save_all(frames, [OUT / f"{name}-{n}.png" for n in range(1, 6)])
+    save_all([load(HERE / f"out/{name}-thumb.png", THUMB_SIZE)], [OUT / f"{name}-thumb.png"])
     frames = "\n".join(f"      require('../../../assets/exercises/{name}-{n}.png')," for n in range(1, 6))
     cyclic = "true" if (HERE / f"out/{name}.loop").exists() else "false"
     return (

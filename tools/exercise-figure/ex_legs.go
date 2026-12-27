@@ -11,16 +11,16 @@ func init() {
 	add("leg_press", 62, 14, legPress)
 	add("hack_squat", 58, 12, hackSquat)
 	add("leg_extension", 58, 14, func(x float64) *Scene { return legMachine(x, false) })
-	add("seated_leg_curl", 58, 14, func(x float64) *Scene { return legMachine(x, true) })
+	add("seated_leg_curl", 74, 4, func(x float64) *Scene { return legMachine(x, true) })
 	add("leg_curl", 62, 18, lyingLegCurl)
 	add("lunge", 56, 10, lunge)
 	add("bulgarian_split_squat", 60, 12, splitSquat)
-	add("good_morning", 56, 10, goodMorning)
+	add("good_morning", 122, 10, goodMorning)
 	add("hip_thrust", 58, 18, hipThrust)
 	add("glute_bridge", 58, 18, gluteBridge)
 	add("hip_abduction", 28, 20, hipAbduction)
 	add("standing_calf_raise", 128, 10, standingCalf)
-	add("seated_calf_raise", 58, 14, seatedCalf)
+	add("seated_calf_raise", 106, 12, seatedCalf)
 }
 
 // squatting is the lower body of a squat: x = 0 standing, 1 at the bottom.
@@ -266,10 +266,12 @@ func lunge(x float64) *Scene {
 
 func splitSquat(x float64) *Scene {
 	s := &Scene{}
-	p := trunk(V{lerp(4, -3, x), lerp(86, 55, x), 0}, lerp(6, 17, x))
+	p := trunk(V{lerp(6, -7, x), lerp(85, 51, x), 0}, lerp(6, 17, x))
 	p.lookAt(lerp(2, 8, x))
-	p.foot(0, V{26, ankleUp, 9}, V{1, .2, .05})
-	p.onBall(1, V{-50, 43.5, -9}, lerp(58, 74, x), V{1, -.6, 0})
+	p.foot(0, V{28, ankleUp, 9}, V{1, .2, .05})
+	// The instep lies on the bench and stays there: only the knee and the hip travel.
+	p.foot(1, V{-41, 47.5, -9}, V{.6, -1, 0})
+	p.toes[1] = rot(180 + 14)
 	carry(s, &p)
 	s.bench(V{-57, 43.5, 0}, V{0, 0, 1}, 42)
 	return s
