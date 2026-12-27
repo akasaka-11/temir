@@ -12,6 +12,7 @@ import { newId } from '@/lib/id';
 import {
   draftToSpec,
   emptyDraft,
+  findInvalidSet,
   MAX_ROUTINE_NAME_LENGTH,
   type RoutineDraft,
   type RoutineDraftError,
@@ -49,11 +50,36 @@ export default function RoutineEditorScreen() {
     // unit is read once on open (it cannot change while the editor is open).
   }, [id, isNew]);
 
+  function describeErrors(found: readonly RoutineDraftError[]): string {
+    const invalid = findInvalidSet(draft, unit);
+    return found
+      .map((error) => {
+        if (error !== 'invalidSet' || !invalid) {
+          return t(`routines.errors.${error}`, { max: MAX_ROUTINE_NAME_LENGTH });
+        }
+        return t(invalid.kind === 'cardio' ? 'routines.invalidCardioSet' : 'routines.invalidStrengthSet', {
+          exercise: names.get(invalid.exerciseId) ?? '',
+          number: invalid.setNumber,
+        });
+      })
+      .join('\n');
+  }
+
   function save() {
     const found = validateDraft(draft, unit);
     setErrors(found);
-    if (found.length > 0) return;
-    saveRoutine(db, { id: draft.id, name: draft.name, notes: draft.notes, items: draftToSpec(draft, unit) });
+    if (found.length > 0) {
+      // Inline errors can be off screen or behind the keyboard, so also say why nothing was saved.
+      showAlert(t('routines.notSavedTitle'), describeErrors(found));
+      return;
+    }
+    try {
+      saveRoutine(db, { id: draft.id, name: draft.name, notes: draft.notes, items: draftToSpec(draft, unit) });
+    } catch (error) {
+      // The draft stays on screen, so the user can retry.
+      showAlert(t('routines.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+      return;
+    }
     goBack();
   }
 

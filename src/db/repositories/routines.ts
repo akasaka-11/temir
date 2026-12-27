@@ -5,6 +5,7 @@ import { EMPTY_TARGET, type RoutineSpecItem, type TargetSet } from '@/lib/routin
 
 import type { Database } from '../client';
 import { exercises, type Routine, routineExercises, routines, routineSets } from '../schema';
+import { runTransaction } from '../transaction';
 
 /** Routines sorted by name. Pass to useLiveQuery. */
 export function selectRoutines(db: Database) {
@@ -92,7 +93,7 @@ export function saveRoutine(db: Database, input: RoutineInput): string {
   const name = input.name.trim();
   const notes = input.notes.trim() || null;
 
-  db.transaction((tx) => {
+  runTransaction(db, (tx) => {
     if (input.id) {
       tx.update(routines).set({ name, notes, updatedAt: now }).where(eq(routines.id, id)).run();
       softDeleteItems(tx, id, now);
@@ -153,7 +154,7 @@ function softDeleteItems(tx: Tx, routineId: string, now: number) {
 
 export function deleteRoutine(db: Database, id: string): void {
   const now = Date.now();
-  db.transaction((tx) => {
+  runTransaction(db, (tx) => {
     tx.update(routines).set({ deletedAt: now, updatedAt: now }).where(eq(routines.id, id)).run();
     softDeleteItems(tx, id, now);
   });

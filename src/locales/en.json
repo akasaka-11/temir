@@ -275,6 +275,10 @@
     "moveDown": "Move down",
     "delete": "Delete template",
     "deleteTitle": "Delete template?",
+    "notSavedTitle": "Template not saved",
+    "saveErrorTitle": "Couldn't save the template",
+    "invalidStrengthSet": "{{exercise}}, set {{number}}: enter one number for weight (e.g. 20) and a number or a range for reps (10 or 8–12). Use a separate set for each weight.",
+    "invalidCardioSet": "{{exercise}}, set {{number}}: enter time in minutes or like 25:30, and distance as a number.",
     "errors": {
       "nameRequired": "Enter a name",
       "nameTooLong": "Name must be at most {{max}} characters",

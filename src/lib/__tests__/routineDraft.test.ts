@@ -6,6 +6,7 @@ import {
   draftToSpec,
   EMPTY_TARGET,
   emptyDraft,
+  findInvalidSet,
   MAX_TARGET_SETS,
   moveDraftItem,
   parseTargetSet,
@@ -143,6 +144,19 @@ describe('conversions', () => {
       repsMin: 8,
       repsMax: 12,
     });
+  });
+});
+
+describe('findInvalidSet', () => {
+  it('returns null when every set is valid or empty', () => {
+    expect(findInvalidSet(draftWith('a', 'run'), 'kg')).toBeNull();
+  });
+
+  it('points at the first set with several weights in one field', () => {
+    const draft = draftWith('a', 'b');
+    const item = draft.items[1]!;
+    const changed = updateDraftSet(draft, item.key, item.sets[1]!.key, { weightText: '20-25-30' });
+    expect(findInvalidSet(changed, 'kg')).toEqual({ exerciseId: 'b', kind: 'strength', setNumber: 2 });
   });
 });
 

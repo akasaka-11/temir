@@ -8,6 +8,7 @@ import { bestsOf, type ExerciseBests, type SetResult } from '@/lib/workoutMath';
 
 import type { Database } from '../client';
 import { type Workout, workouts, workoutSets } from '../schema';
+import { runTransaction } from '../transaction';
 
 const finishedAndAlive = and(isNotNull(workouts.finishedAt), isNull(workouts.deletedAt));
 
@@ -150,7 +151,7 @@ export type FinishedWorkoutInput = {
 
 export function saveFinishedWorkout(db: Database, input: FinishedWorkoutInput): void {
   const now = Date.now();
-  db.transaction((tx) => {
+  runTransaction(db, (tx) => {
     tx.insert(workouts)
       .values({
         id: input.id,

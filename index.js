@@ -56,6 +56,13 @@ async function waitForDatabaseFiles() {
 }
 
 if (Platform.OS === 'web') {
+  // expo-sqlite's synchronous calls wait for the worker for a fixed number of spins, not a fixed time.
+  // With Atomics.pause that is only ~0.1 s or less, so a slow disk write fails halfway through a save.
+  // Without it expo-sqlite uses its fallback loop, which waits 1000 times more spins.
+  if (typeof Atomics !== 'undefined') Atomics.pause = undefined;
+  // Ask the browser not to evict the user's data when the device is low on space.
+  navigator.storage?.persist?.().catch(() => {});
+
   waitForDatabaseFiles()
     .then(() => require('expo-sqlite').openDatabaseAsync(':memory:'))
     .then((db) => db.closeAsync())

@@ -152,9 +152,10 @@ src/
 Открытые вопросы: казахские переводы — на ревью у пользователя.
 
 Веб-версия (PWA, для установки на экран «Домой»):
-- Опубликовано: https://temir-pearl.vercel.app (Vercel, команда «lunariz's projects»), код — приватный https://github.com/akasaka-11/temir. Пуш в `main` → Vercel пересобирает сайт сам.
+- Опубликовано: https://temir-pearl.vercel.app (Vercel, команда «lunariz's projects»), код — публичный https://github.com/akasaka-11/temir. Пуш в `main` → Vercel пересобирает сайт сам.
 - Сборка `npm.cmd run web:build` → `dist/`; локально `npm.cmd run web:serve` (порт 8096, те же заголовки, что на хостинге). Хостинг — Vercel (`vercel.json`: COOP/COEP-заголовки для SQLite, SPA-rewrite).
 - SQLite в браузере (OPFS, wa-sqlite): нужен `crossOriginIsolated` → заголовки COOP `same-origin` + COEP `require-corp` (Safari не умеет `credentialless`). Лимит пула — 6 файлов, WAL на вебе выключен. Синхронные вызовы падают, пока воркер грузится → `index.js` (точка входа) сначала ждёт, пока файлы OPFS освободит воркер прошлой страницы (иначе после перезагрузки чёрный экран), потом открывает `:memory:` асинхронно.
+- Синхронные вызовы expo-sqlite на вебе ждут воркер фиксированное число итераций; с `Atomics.pause` это ≤0,1 с → медленная запись обрывала сохранение и оставляла открытую транзакцию (данные видны, но пропадают после перезапуска). Поэтому `index.js` отключает `Atomics.pause`, а транзакции пишутся только через `runTransaction` (`src/db/transaction.ts`).
 - `Alert` в вебе не работает → везде `showAlert` из `src/components/alert` (веб: свой диалог в `alert.web.tsx`, `AlertHost` в корневом layout). Файл именно `.tsx`: Metro ищет `.ts` раньше `.tsx`, и `alert.ts` перекрыл бы `alert.web.tsx`.
 - Назад — `goBack()` из `src/lib/navigation.ts` (если открыли экран напрямую, `router.back()` ничего не делает).
 - iPhone PWA: `apple-mobile-web-app-status-bar-style = black-translucent` (с `black` низ экрана уезжает за край), панель вкладок на вебе выше и с отступом `env(safe-area-inset-bottom)`. README-скриншоты: `docs/screenshots/`.

@@ -156,6 +156,18 @@ export function targetToTexts(target: TargetSet, unit: WeightUnit): SetTexts {
   };
 }
 
+/** The first set whose text can't be parsed (setNumber starts at 1), or null. */
+export function findInvalidSet(
+  draft: RoutineDraft,
+  unit: WeightUnit,
+): { exerciseId: string; kind: ExerciseKind; setNumber: number } | null {
+  for (const { exerciseId, kind, sets } of draft.items) {
+    const index = sets.findIndex((s) => !parseTargetSet(s, kind, unit));
+    if (index >= 0) return { exerciseId, kind, setNumber: index + 1 };
+  }
+  return null;
+}
+
 export type RoutineDraftError = 'nameRequired' | 'nameTooLong' | 'noExercises' | 'invalidSet';
 
 export function validateDraft(draft: RoutineDraft, unit: WeightUnit): RoutineDraftError[] {
@@ -164,8 +176,7 @@ export function validateDraft(draft: RoutineDraft, unit: WeightUnit): RoutineDra
   if (name.length === 0) errors.push('nameRequired');
   if (name.length > MAX_ROUTINE_NAME_LENGTH) errors.push('nameTooLong');
   if (draft.items.length === 0) errors.push('noExercises');
-  const invalid = draft.items.some((item) => item.sets.some((s) => !parseTargetSet(s, item.kind, unit)));
-  if (invalid) errors.push('invalidSet');
+  if (findInvalidSet(draft, unit)) errors.push('invalidSet');
   return errors;
 }
 

@@ -25,7 +25,12 @@ export function useStartRoutine() {
 
   const copy = useCallback(
     (name: string, items: readonly RoutineSpecItem[]) => {
-      saveRoutine(db, { id: null, name, notes: '', items });
+      try {
+        saveRoutine(db, { id: null, name, notes: '', items });
+      } catch (error) {
+        showAlert(t('routines.saveErrorTitle'), error instanceof Error ? error.message : String(error));
+        return;
+      }
       showAlert(t('templates.copied'), name);
     },
     [t],
