@@ -3,13 +3,15 @@ import { BUILT_IN_EXERCISES } from '@/db/seed/exercises';
 import { getExerciseArt } from '../exerciseArt';
 import { EXERCISE_ART } from '../exerciseArt.generated';
 
-// No correct drawing exists for these; they show an icon instead.
-const WITHOUT_ART = ['reverse_pec_deck', 'swimming'];
-
 describe('exercise drawings', () => {
-  it('covers every built-in exercise except the known gaps', () => {
+  it('covers every built-in exercise', () => {
     const missing = BUILT_IN_EXERCISES.filter((e) => !getExerciseArt(e.id)).map((e) => e.nameKey);
-    expect(missing.sort()).toEqual(WITHOUT_ART);
+    expect(missing).toEqual([]);
+  });
+
+  it('has five frames for each exercise', () => {
+    const wrong = Object.entries(EXERCISE_ART).filter(([, art]) => art.frames.length !== 5);
+    expect(wrong.map(([key]) => key)).toEqual([]);
   });
 
   it('has no drawings for unknown exercises', () => {

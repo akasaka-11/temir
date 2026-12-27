@@ -108,5 +108,5 @@ npm run db:generate -- --name <change>   # new migration after a schema change
 
 ## License
 
-Code: [MIT](LICENSE). Exercise drawings in `assets/exercises/`: CC BY-SA 4.0, based on work by
-Everkinetic and Bryl Lim, see [ATTRIBUTION.md](assets/exercises/ATTRIBUTION.md).
+Code and exercise animations: [MIT](LICENSE). The animations are original work, drawn with the 3D figure in
+[tools/exercise-figure](tools/exercise-figure).

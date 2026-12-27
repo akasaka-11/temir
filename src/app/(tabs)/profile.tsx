@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useMemo } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
@@ -19,9 +19,6 @@ import { formatDuration } from '@/lib/workoutMath';
 import { useSettings } from '@/store/settings';
 import { colors, spacing, typography } from '@/theme';
 import { showAlert } from '@/components/alert';
-
-// Lists the authors, the license and our changes, as CC BY-SA requires.
-const ART_LICENSE_URL = 'https://github.com/akasaka-11/temir/blob/main/assets/exercises/ATTRIBUTION.md';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -103,9 +100,6 @@ export default function ProfileScreen() {
         />
       </View>
 
-      <Text style={styles.credit} onPress={() => void Linking.openURL(ART_LICENSE_URL)} accessibilityRole="link">
-        {t('profile.artCredit')}
-      </Text>
       <Text style={styles.version}>
         {t('profile.version', { version: Constants.expoConfig?.version ?? '—' })}
       </Text>
@@ -121,12 +115,5 @@ const styles = StyleSheet.create({
   label: { ...typography.caption, color: colors.textMuted, textTransform: 'uppercase' },
   hint: { ...typography.caption, color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  credit: {
-    ...typography.caption,
-    color: colors.textMuted,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-    marginTop: spacing.lg,
-  },
-  version: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
+  version: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.lg },
 });

@@ -2,7 +2,7 @@
 
 A 3D model of a person (bones, muscles, hands, plain head) that is posed for an exercise and drawn
 as white line art, five frames per movement. Original work: no third-party drawings are used.
-Not part of the app bundle; only the rendered images would be.
+Only the rendered images go into the app.
 
 ```
 go build -o fig.exe .
@@ -14,6 +14,9 @@ python -I make-gif.py out/squat.gif squat
 python -I review.py out/review.png 380 squat lunge  # all five final frames, one exercise per row
 python gallery.py out/gallery.html                 # every animation on one page
 ```
+
+To update the app: `./fig.exe all`, `./fig.exe all thumb` (small pictures for lists: thick outline, no fine
+lines), then `python export.py`. It writes `assets/exercises/` and `exerciseArt.generated.ts`.
 
 The names are the app's `nameKey`s; all 83 built-in exercises are covered. The view is framed
 automatically so that nothing is cut off in any frame. Warnings such as `arm cannot reach, 2.0 cm short`

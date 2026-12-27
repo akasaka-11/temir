@@ -254,10 +254,43 @@ func light(at func(x, y int) (float64, int), x, y int, px float64) float64 {
 // Brightness of each material; the light changes it by about a half either way.
 var tone = map[int]float64{gSkin: 82, gCloth: 34, gShoe: 72, gPad: 40, gMetal: 62, gPlate: 50}
 
-func save(path string, n, k int, line, fill []float64) {
-	// Thicken the outline to a disc, then average k x k pixels.
+// thumbFrame is the frame that is easiest to recognise in a small picture; 5 unless listed.
+var thumbFrame = map[string]int{
+	"deadlift": 1, "dumbbell_fly": 1, "push_up": 1, "clean_and_press": 5, "cable_crossover": 3, "pec_deck": 2,
+	"skull_crusher": 2, "triceps_pushdown": 3, "overhead_triceps_extension": 3, "preacher_curl": 3,
+	"barbell_curl": 4, "dumbbell_curl": 4, "ez_bar_curl": 4, "cable_curl": 4, "hammer_curl": 4,
+	"seated_leg_curl": 3, "leg_curl": 4, "bench_press": 4, "close_grip_bench_press": 4, "decline_bench_press": 4,
+}
+
+// thumb draws one frame for lists: a thick outline and shading, without the fine muscle lines.
+func thumb(name string, e Exercise) {
+	const n, k = 840, 5
+	i := 5
+	if e.loop {
+		i = 1
+	}
+	if v := thumbFrame[name]; v > 0 {
+		i = v
+	}
+	x := float64(i-1) / 4
+	if e.loop {
+		x = float64(i-1) / 5
+	}
+	current = name + " (thumb)"
+	center, size := fit(e, func(int) float64 { return x })
+	b := render(e.scene(x), n, e.az, e.el, size, center)
+	line, fill := ink(b, size)
+	for j, v := range line {
+		if v < 1 {
+			line[j] = 0
+		}
+	}
+	save("out/"+name+"-thumb.png", n, k, 4.2, line, fill)
+}
+
+// save thickens the outline to a disc of radius r and averages k x k pixels.
+func save(path string, n, k int, r float64, line, fill []float64) {
 	out := make([]float64, n*n)
-	r := 2.3 * float64(n) / 1200
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
 			v := line[y*n+x]
@@ -335,6 +368,7 @@ func main() {
 	if len(os.Args) > 2 && os.Args[2] == "draft" {
 		n, frames = 700, []int{1, 3, 5}
 	}
+	small := len(os.Args) > 2 && os.Args[2] == "thumb"
 	wanted := map[string]bool{}
 	for _, name := range strings.Split(os.Args[1], ",") {
 		wanted[name] = true
@@ -348,6 +382,10 @@ func main() {
 			continue
 		}
 		found = true
+		if small {
+			thumb(name, e)
+			continue
+		}
 		// Tells make-gif.py to play the frames round and round instead of back and forth.
 		loop := "out/" + name + ".loop"
 		if e.loop {
@@ -367,7 +405,7 @@ func main() {
 			current = fmt.Sprintf("%s-%d", name, i)
 			b := render(e.scene(phase(i)), n, e.az, e.el, size, center)
 			l, f := ink(b, size)
-			save(fmt.Sprintf("out/%s-%d.png", name, i), n, 2, l, f)
+			save(fmt.Sprintf("out/%s-%d.png", name, i), n, 2, 2.3*float64(n)/1200, l, f)
 		}
 	}
 	if !found {

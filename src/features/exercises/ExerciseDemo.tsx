@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Image, StyleSheet, View } from 'react-native';
 
+import { frameSequence } from '@/lib/frameSequence';
 import { colors, radius, spacing } from '@/theme';
 
 import { getExerciseArt } from './exerciseArt';
 
-const FRAME_MS = 1000;
-
-/** Large drawing that switches between the start and the end of the movement. */
+/** Large animated drawing of the movement; a still picture when the phone asks for less motion. */
 export function ExerciseDemo({ exerciseId, name }: { exerciseId: string; name: string }) {
-  const frames = getExerciseArt(exerciseId)?.frames ?? [];
-  const count = frames.length;
-  const [visible, setVisible] = useState(0);
+  const art = getExerciseArt(exerciseId);
+  const frames = art?.frames ?? [];
+  const steps = useMemo(() => frameSequence(art?.frames.length ?? 0, art?.cyclic ?? false), [art]);
+  const [position, setPosition] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
@@ -24,13 +24,14 @@ export function ExerciseDemo({ exerciseId, name }: { exerciseId: string; name: s
     };
   }, []);
 
+  const step = steps[position % steps.length];
   useEffect(() => {
-    if (count < 2 || reduceMotion) return;
-    const timer = setInterval(() => setVisible((current) => (current + 1) % count), FRAME_MS);
-    return () => clearInterval(timer);
-  }, [count, reduceMotion]);
+    if (!step || steps.length < 2 || reduceMotion) return;
+    const timer = setTimeout(() => setPosition((position + 1) % steps.length), step.ms);
+    return () => clearTimeout(timer);
+  }, [position, step, steps, reduceMotion]);
 
-  if (count === 0) return null;
+  if (!step) return null;
 
   return (
     <View style={styles.panel} accessible accessibilityRole="image" accessibilityLabel={name}>
@@ -40,7 +41,7 @@ export function ExerciseDemo({ exerciseId, name }: { exerciseId: string; name: s
           <Image
             key={index}
             source={source}
-            style={[styles.frame, { opacity: index === visible % count ? 1 : 0 }]}
+            style={[styles.frame, { opacity: index === step.frame ? 1 : 0 }]}
             resizeMode="contain"
           />
         ))}
