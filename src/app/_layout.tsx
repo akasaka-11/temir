@@ -56,6 +56,10 @@ export default function RootLayout() {
             name="routine/add-exercises"
             options={{ presentation: 'modal', title: t('workout.addExercises') }}
           />
+          <Stack.Screen
+            name="routine/import"
+            options={{ presentation: 'modal', title: t('routineImport.title') }}
+          />
           <Stack.Screen name="history/[id]" options={{ title: '', headerBackTitle: t('tabs.history') }} />
           <Stack.Screen
             name="workout/summary"

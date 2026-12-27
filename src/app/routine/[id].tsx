@@ -117,6 +117,15 @@ export default function RoutineEditorScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
+        {isNew && (
+          <Button
+            label={t('routineImport.open')}
+            icon="sparkles-outline"
+            variant="secondary"
+            onPress={() => router.push('/routine/import')}
+          />
+        )}
+
         <View style={styles.field}>
           <Text style={styles.label}>{t('routines.name')}</Text>
           <TextInput

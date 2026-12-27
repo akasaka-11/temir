@@ -290,6 +290,32 @@
     "setsHint": "Targets are optional: leave a field empty to decide during the workout.",
     "myTitle": "My templates"
   },
+  "routineImport": {
+    "open": "Paste a workout from AI",
+    "title": "Workout from AI",
+    "copyTitle": "1. Copy the request",
+    "copyHint": "Paste it into ChatGPT, Claude or another AI and add at the end what workout you want. The format and the exercise list are already inside.",
+    "copy": "Copy request",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "format": "Format",
+    "columns": "Exercise | sets | weight ({{unit}}) | reps. For cardio: minutes | kilometres. A dash means no target.",
+    "pasteTitle": "2. Paste the answer",
+    "paste": "Paste from clipboard",
+    "placeholder": "Paste the AI's answer here",
+    "pasteFailedTitle": "No access to the clipboard",
+    "pasteFailedBody": "Press and hold the field below, then choose Paste.",
+    "previewTitle": "What you'll get",
+    "nothingFound": "No workouts found in the text. Compare it with the format above.",
+    "save_one": "Save {{count}} template",
+    "save_other": "Save {{count}} templates",
+    "issues": {
+      "unknownExercise": "Not added, no such exercise in the library: {{text}}",
+      "badValues": "Check the numbers, unclear targets will stay empty: {{text}}",
+      "notUnderstood": "Skipped line: {{text}}"
+    },
+    "prompt": "Create a strength workout or program for me and reply only with text in the format below, in a single code block, with no explanations.\n\nFormat:\n- Each workout starts with a line \"# Name\".\n- Then one line per exercise: exercise | sets | weight in {{unit}} | reps\n- For cardio: exercise | sets | time in minutes | distance in km\n- If weight or reps differ between sets, list them with \"/\": 20/25/30.\n- Reps can be a range: 8-12.\n- If a value is not needed or unknown, write \"-\".\n- For several workouts, write them one after another, each with its own \"# Name\" line.\n\nExample:\n{{example}}\n\nUse only exercises from this list and write their names exactly the same way.\n\nStrength:\n{{strength}}\n\nCardio:\n{{cardio}}\n\nThe workout I need: "
+  },
   "progress": {
     "notFound": "Exercise not found",
     "noHistory": "No finished workouts with this exercise yet. Records and charts appear after the first one.",

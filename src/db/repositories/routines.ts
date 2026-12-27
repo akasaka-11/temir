@@ -87,49 +87,55 @@ export type RoutineInput = {
  * Inserts or updates a routine. Old exercise/set rows are soft-deleted and replaced,
  * which keeps the history of changes visible to a future sync.
  */
-export function saveRoutine(db: Database, input: RoutineInput): string {
+export function saveRoutine(db: Database, input: RoutineInput): void {
+  saveRoutines(db, [input]);
+}
+
+/** Saves several routines at once: either all of them or none. */
+export function saveRoutines(db: Database, inputs: readonly RoutineInput[]): void {
+  runTransaction(db, (tx) => inputs.forEach((input) => writeRoutine(tx, input)));
+}
+
+function writeRoutine(tx: Tx, input: RoutineInput): void {
   const now = Date.now();
   const id = input.id ?? newId();
   const name = input.name.trim();
   const notes = input.notes.trim() || null;
 
-  runTransaction(db, (tx) => {
-    if (input.id) {
-      tx.update(routines).set({ name, notes, updatedAt: now }).where(eq(routines.id, id)).run();
-      softDeleteItems(tx, id, now);
-    } else {
-      tx.insert(routines).values({ id, name, notes, createdAt: now, updatedAt: now }).run();
-    }
-    input.items.forEach((item, position) => {
-      const itemId = newId();
-      tx.insert(routineExercises)
-        .values({
-          id: itemId,
-          routineId: id,
-          exerciseId: item.exerciseId,
-          position,
-          targetSets: item.sets.length,
-          createdAt: now,
-          updatedAt: now,
-        })
+  if (input.id) {
+    tx.update(routines).set({ name, notes, updatedAt: now }).where(eq(routines.id, id)).run();
+    softDeleteItems(tx, id, now);
+  } else {
+    tx.insert(routines).values({ id, name, notes, createdAt: now, updatedAt: now }).run();
+  }
+  input.items.forEach((item, position) => {
+    const itemId = newId();
+    tx.insert(routineExercises)
+      .values({
+        id: itemId,
+        routineId: id,
+        exerciseId: item.exerciseId,
+        position,
+        targetSets: item.sets.length,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    if (item.sets.length > 0) {
+      tx.insert(routineSets)
+        .values(
+          item.sets.map((set, setIndex) => ({
+            id: newId(),
+            routineExerciseId: itemId,
+            setIndex,
+            ...set,
+            createdAt: now,
+            updatedAt: now,
+          })),
+        )
         .run();
-      if (item.sets.length > 0) {
-        tx.insert(routineSets)
-          .values(
-            item.sets.map((set, setIndex) => ({
-              id: newId(),
-              routineExerciseId: itemId,
-              setIndex,
-              ...set,
-              createdAt: now,
-              updatedAt: now,
-            })),
-          )
-          .run();
-      }
-    });
+    }
   });
-  return id;
 }
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
