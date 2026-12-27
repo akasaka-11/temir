@@ -47,6 +47,7 @@ export function ExercisePicker({ onConfirm }: { onConfirm: (picked: PickedExerci
             >
               <View style={styles.itemContent}>
                 <ExerciseListItem
+                  exerciseId={item.id}
                   name={item.displayName}
                   muscleGroup={item.muscleGroup}
                   equipment={item.equipment}

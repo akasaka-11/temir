@@ -2,11 +2,11 @@
 // Red is kept only for destructive actions and errors, so they stay recognizable.
 export const colors = {
   background: '#000000',
-  surface: '#121212',
-  surfaceElevated: '#1E1E1E',
+  surface: '#151515',
+  surfaceElevated: '#242424',
   border: '#2C2C2C',
   text: '#FFFFFF',
-  textMuted: '#8E8E8E',
+  textMuted: '#9A9A9A',
   primary: '#FFFFFF',
   primaryText: '#000000',
   success: '#FFFFFF',
@@ -26,13 +26,15 @@ export const spacing = {
 
 export const radius = {
   sm: 8,
-  md: 12,
-  lg: 16,
+  md: 14,
+  lg: 22,
+  /** Fully rounded buttons and chips. */
+  pill: 999,
 } as const;
 
 export const typography = {
-  title: { fontSize: 28, fontWeight: '700' },
-  heading: { fontSize: 18, fontWeight: '600' },
+  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
+  heading: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2 },
   body: { fontSize: 16, fontWeight: '400' },
   caption: { fontSize: 13, fontWeight: '400' },
 } as const;

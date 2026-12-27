@@ -50,6 +50,7 @@ export default function TemplatesScreen() {
         <RoutineCard
           name={title}
           exerciseNames={items.map((i) => names.get(i.exerciseId) ?? '').filter(Boolean)}
+          exerciseIds={items.map((i) => i.exerciseId)}
           onCopy={() => copy(name, items)}
           onStart={() => {
             start(name, items);

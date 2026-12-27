@@ -4,12 +4,14 @@ import { colors, radius, spacing, typography } from '@/theme';
 
 export type Stat = { label: string; value: string };
 
-/** Two-column grid of big numbers with captions (duration, volume, ...). */
+/** Grid of big numbers with captions (duration, volume, ...). */
 export function StatGrid({ stats }: { stats: readonly Stat[] }) {
+  // Three tiles fit in one row; other counts use two columns.
+  const basis = stats.length === 3 ? '28%' : '45%';
   return (
     <View style={styles.grid}>
       {stats.map((stat) => (
-        <View key={stat.label} style={styles.tile}>
+        <View key={stat.label} style={[styles.tile, { flexBasis: basis }]}>
           <Text style={styles.value}>{stat.value}</Text>
           <Text style={styles.label}>{stat.label}</Text>
         </View>
@@ -22,7 +24,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     flexGrow: 1,
-    flexBasis: '45%',
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,

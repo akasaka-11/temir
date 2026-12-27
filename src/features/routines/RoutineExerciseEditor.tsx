@@ -3,6 +3,7 @@ import { type ComponentProps, memo } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import type { SetTexts } from '@/lib/activeWorkout';
 import { MAX_TARGET_SETS, parseTargetSet, type RoutineDraftItem } from '@/lib/routineDraft';
 import type { WeightUnit } from '@/lib/units';
@@ -59,6 +60,7 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({ item,
   return (
     <View style={styles.card}>
       <View style={styles.header}>
+        <ExerciseThumb exerciseId={item.exerciseId} size={44} />
         <Text style={styles.name} numberOfLines={2}>
           {name}
         </Text>

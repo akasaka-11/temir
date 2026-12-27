@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BarChart } from '@/components/BarChart';
+import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import { useExerciseCatalog } from '@/features/exercises/useExerciseNames';
 import type { HistoryItem } from '@/features/history/useWorkoutHistory';
 import { formatRecordValue } from '@/features/workout/formatSet';
@@ -61,6 +62,7 @@ export function ProgressOverview({ history }: { history: readonly HistoryItem[] 
                 onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: trend.exerciseId } })}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
+                <ExerciseThumb exerciseId={trend.exerciseId} size={44} />
                 <View style={styles.rowText}>
                   <Text style={styles.name} numberOfLines={1}>
                     {names.get(trend.exerciseId) ?? ''}

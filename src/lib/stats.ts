@@ -50,3 +50,23 @@ export function workoutsPerWeek(startedAts: readonly number[], now: number, week
   }
   return buckets;
 }
+
+export type WeekDay = { start: number; workouts: number; isToday: boolean };
+
+/** The seven days of the current week (Monday first) with the number of workouts on each. */
+export function currentWeekDays(startedAts: readonly number[], now: number): WeekDay[] {
+  const monday = new Date(startOfWeek(now));
+  // Calendar arithmetic instead of adding 24 h, so DST shifts never move a day.
+  const dayStart = (offset: number) =>
+    new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset).getTime();
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const start = dayStart(i);
+    const end = dayStart(i + 1);
+    return {
+      start,
+      workouts: startedAts.filter((at) => at >= start && at < end).length,
+      isToday: now >= start && now < end,
+    };
+  });
+}

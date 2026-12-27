@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { StatGrid } from '@/components/StatGrid';
 import { db } from '@/db/client';
 import { deleteWorkout, getSetsForWorkouts, getWorkout } from '@/db/repositories/workouts';
+import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import { useExerciseCatalog } from '@/features/exercises/useExerciseNames';
 import { formatSetResult } from '@/features/workout/formatSet';
 import { buildWorkoutStatTiles } from '@/features/workout/statTiles';
@@ -78,7 +79,9 @@ export default function WorkoutDetailScreen() {
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.exerciseId } })}
+              style={styles.exerciseHeader}
             >
+              <ExerciseThumb exerciseId={exercise.exerciseId} size={48} />
               <Text style={styles.exerciseName}>{names.get(exercise.exerciseId) ?? ''}</Text>
             </Pressable>
             <View style={styles.row}>
@@ -118,7 +121,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  exerciseName: { ...typography.heading, color: colors.primary, marginBottom: spacing.xs },
+  exerciseName: { ...typography.heading, color: colors.primary, flex: 1 },
+  exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center' },
   headerCell: { ...typography.caption, color: colors.textMuted },
   cell: { ...typography.body, color: colors.text, fontVariant: ['tabular-nums'] },

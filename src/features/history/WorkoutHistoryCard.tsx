@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import { formatWorkoutDate } from '@/lib/history';
 import { formatWeight } from '@/lib/units';
 import { formatDuration } from '@/lib/workoutMath';
@@ -56,9 +57,12 @@ export const WorkoutHistoryCard = memo(function WorkoutHistoryCard({ item, names
 
       <View style={styles.exercises}>
         {stats.exercises.slice(0, MAX_EXERCISE_LINES).map((exercise, index) => (
-          <Text key={`${exercise.exerciseId}-${index}`} style={styles.exercise} numberOfLines={1}>
-            {exercise.sets.length} × {names.get(exercise.exerciseId) ?? ''}
-          </Text>
+          <View key={`${exercise.exerciseId}-${index}`} style={styles.exerciseRow}>
+            <ExerciseThumb exerciseId={exercise.exerciseId} size={36} />
+            <Text style={styles.exercise} numberOfLines={1}>
+              {exercise.sets.length} × {names.get(exercise.exerciseId) ?? ''}
+            </Text>
+          </View>
         ))}
         {hidden > 0 && <Text style={styles.more}>{t('history.moreExercises', { count: hidden })}</Text>}
       </View>
@@ -80,7 +84,8 @@ const styles = StyleSheet.create({
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   metric: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   metricText: { ...typography.caption, color: colors.text },
-  exercises: { gap: 2 },
-  exercise: { ...typography.body, color: colors.textMuted },
+  exercises: { gap: spacing.sm },
+  exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  exercise: { ...typography.body, color: colors.text, flex: 1 },
   more: { ...typography.caption, color: colors.primary },
 });

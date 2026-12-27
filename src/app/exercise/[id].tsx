@@ -10,6 +10,7 @@ import { LineChart } from '@/components/LineChart';
 import { db } from '@/db/client';
 import { getExercise } from '@/db/repositories/exercises';
 import { getExerciseHistory, selectFinishedWorkouts } from '@/db/repositories/workouts';
+import { ExerciseDemo } from '@/features/exercises/ExerciseDemo';
 import { useExerciseNames } from '@/features/exercises/useExerciseNames';
 import { formatRecordValue, formatSetResult } from '@/features/workout/formatSet';
 import { formatWorkoutDate } from '@/lib/history';
@@ -73,9 +74,11 @@ export default function ExerciseProgressScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title }} />
-      <Text style={styles.meta}>
-        {t(`muscleGroups.${exercise.muscleGroup}`)} · {t(`equipment.${exercise.equipment}`)}
-      </Text>
+      <ExerciseDemo exerciseId={exercise.id} name={title} />
+      <View style={styles.tags}>
+        <Text style={styles.tag}>{t(`muscleGroups.${exercise.muscleGroup}`)}</Text>
+        <Text style={styles.tag}>{t(`equipment.${exercise.equipment}`)}</Text>
+      </View>
 
       {points.length === 0 ? (
         <View style={styles.card}>
@@ -156,7 +159,17 @@ export default function ExerciseProgressScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  meta: { ...typography.body, color: colors.textMuted },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tag: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.text,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceElevated,
+  },
   section: { ...typography.heading, color: colors.text, marginTop: spacing.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

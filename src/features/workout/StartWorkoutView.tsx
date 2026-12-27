@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { db } from '@/db/client';
 import { deleteRoutine } from '@/db/repositories/routines';
 import { useExerciseNames } from '@/features/exercises/useExerciseNames';
+import { WeekStrip } from '@/features/history/WeekStrip';
 import { RoutineCard } from '@/features/routines/RoutineCard';
 import { useRoutines } from '@/features/routines/useRoutines';
 import { useStartRoutine } from '@/features/routines/useStartRoutine';
@@ -23,12 +24,16 @@ export function StartWorkoutView() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t('workout.startTitle')}</Text>
 
+      <WeekStrip />
+
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/templates')}
         style={({ pressed }) => [styles.browse, pressed && styles.pressed]}
       >
-        <Ionicons name="albums-outline" size={24} color={colors.text} />
+        <View style={styles.browseIcon}>
+          <Ionicons name="albums" size={22} color={colors.primaryText} />
+        </View>
         <View style={styles.browseText}>
           <Text style={styles.browseTitle}>{t('templates.browse')}</Text>
           <Text style={styles.muted}>{t('templates.browseHint')}</Text>
@@ -53,6 +58,7 @@ export function StartWorkoutView() {
             key={routine.id}
             name={routine.name}
             exerciseNames={items.map((i) => names.get(i.exerciseId) ?? '').filter(Boolean)}
+            exerciseIds={items.map((i) => i.exerciseId)}
             onEdit={() => openEditor(routine.id)}
             onDelete={() => deleteRoutine(db, routine.id)}
             onStart={() => start(routine.name, items, routine.id)}
@@ -74,6 +80,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+  },
+  browseIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
   },
   pressed: { opacity: 0.8 },
   browseText: { flex: 1, gap: 2 },

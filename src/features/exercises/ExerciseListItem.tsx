@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import type { Equipment, MuscleGroup } from '@/db/schema';
 import { colors, radius, spacing, typography } from '@/theme';
 
+import { ExerciseThumb } from './ExerciseThumb';
+
 type Props = {
+  exerciseId: string;
   name: string;
   muscleGroup: MuscleGroup;
   equipment: Equipment;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export const ExerciseListItem = memo(function ExerciseListItem({
+  exerciseId,
   name,
   muscleGroup,
   equipment,
@@ -22,6 +26,7 @@ export const ExerciseListItem = memo(function ExerciseListItem({
 
   return (
     <View style={styles.row}>
+      <ExerciseThumb exerciseId={exerciseId} size={64} />
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={2}>
           {name}
@@ -45,10 +50,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
   text: { flex: 1, gap: 2 },
-  name: { ...typography.body, color: colors.text, fontWeight: '500' },
+  name: { ...typography.body, color: colors.text, fontWeight: '600' },
   meta: { ...typography.caption, color: colors.textMuted },
   badge: {
     paddingHorizontal: spacing.sm,

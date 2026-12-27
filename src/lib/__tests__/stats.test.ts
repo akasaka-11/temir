@@ -1,4 +1,4 @@
-import { computeOverallStats, startOfWeek, workoutsPerWeek } from '../stats';
+import { computeOverallStats, currentWeekDays, startOfWeek, workoutsPerWeek } from '../stats';
 
 describe('startOfWeek', () => {
   it('returns Monday 00:00 for any day of the week', () => {
@@ -51,5 +51,29 @@ describe('workoutsPerWeek', () => {
       3,
     );
     expect(buckets.map((b) => b.workouts)).toEqual([0, 1, 2]);
+  });
+});
+
+describe('currentWeekDays', () => {
+  const now = new Date(2026, 10, 4, 12).getTime(); // Wed, week of Mon 2 Nov
+
+  it('lists Monday to Sunday and marks today', () => {
+    const days = currentWeekDays([], now);
+    expect(days.map((d) => new Date(d.start).getDate())).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(days.findIndex((d) => d.isToday)).toBe(2);
+  });
+
+  it('counts workouts by day and ignores other weeks', () => {
+    const days = currentWeekDays(
+      [
+        new Date(2026, 10, 1, 23, 59).getTime(), // Sunday before
+        new Date(2026, 10, 2, 0, 0).getTime(),
+        new Date(2026, 10, 4, 9).getTime(),
+        new Date(2026, 10, 4, 20).getTime(),
+        new Date(2026, 10, 9, 0, 0).getTime(), // next Monday
+      ],
+      now,
+    );
+    expect(days.map((d) => d.workouts)).toEqual([1, 0, 2, 0, 0, 0, 0]);
   });
 });

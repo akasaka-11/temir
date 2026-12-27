@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState';
 import { ExerciseFilterBar, useExerciseBrowser } from '@/features/exercises/ExerciseBrowser';
 import { ExerciseListItem } from '@/features/exercises/ExerciseListItem';
-import { colors, spacing } from '@/theme';
+import { colors } from '@/theme';
 
 export default function ExercisesScreen() {
   const { t } = useTranslation();
@@ -25,6 +25,7 @@ export default function ExercisesScreen() {
             style={({ pressed }) => pressed && styles.pressed}
           >
             <ExerciseListItem
+              exerciseId={item.id}
               name={item.displayName}
               muscleGroup={item.muscleGroup}
               equipment={item.equipment}
@@ -32,7 +33,6 @@ export default function ExercisesScreen() {
             />
           </Pressable>
         )}
-        ItemSeparatorComponent={Separator}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={exercises.length === 0 && styles.emptyContainer}
@@ -44,17 +44,8 @@ export default function ExercisesScreen() {
   );
 }
 
-function Separator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginLeft: spacing.lg,
-  },
   emptyContainer: { flexGrow: 1 },
   pressed: { backgroundColor: colors.surface },
 });

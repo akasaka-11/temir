@@ -23,15 +23,13 @@ export function Chip({ label, selected, onPress }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 14,
     paddingVertical: spacing.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  selected: { backgroundColor: colors.primary },
   pressed: { opacity: 0.7 },
-  label: { ...typography.caption, color: colors.text, fontWeight: '500' },
+  label: { ...typography.caption, color: colors.text, fontWeight: '600' },
   selectedLabel: { color: colors.primaryText },
 });

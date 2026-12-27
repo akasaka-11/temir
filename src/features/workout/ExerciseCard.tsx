@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
+import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import type { ActiveExercise, SetTexts } from '@/lib/activeWorkout';
 import type { WeightUnit } from '@/lib/units';
 import type { SetResult } from '@/lib/workoutMath';
@@ -93,9 +95,16 @@ export const ExerciseCard = memo(function ExerciseCard({ row, name, previousSets
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: row.exerciseId } })}
+          style={({ pressed }) => [styles.title, pressed && styles.pressed]}
+        >
+          <ExerciseThumb exerciseId={row.exerciseId} size={48} />
+          <Text style={styles.name} numberOfLines={2}>
+            {name}
+          </Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('workout.removeExerciseTitle')}
@@ -163,6 +172,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
+  title: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  pressed: { opacity: 0.7 },
   name: { ...typography.heading, color: colors.primary, flex: 1 },
   columns: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   column: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
