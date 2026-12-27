@@ -146,6 +146,7 @@ export type FinishedWorkoutInput = {
   startedAt: number;
   finishedAt: number;
   routineId: string | null;
+  bodyWeightKg: number | null;
   sets: readonly CompletedSet[];
 };
 
@@ -160,6 +161,7 @@ export function saveFinishedWorkout(db: Database, input: FinishedWorkoutInput): 
         finishedAt: input.finishedAt,
         routineId: input.routineId,
         notes: null,
+        bodyWeightKg: input.bodyWeightKg,
         createdAt: now,
         updatedAt: now,
       })

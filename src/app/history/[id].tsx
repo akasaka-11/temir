@@ -12,6 +12,7 @@ import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
 import { useExerciseCatalog } from '@/features/exercises/useExerciseNames';
 import { formatSetResult } from '@/features/workout/formatSet';
 import { buildWorkoutStatTiles } from '@/features/workout/statTiles';
+import { caloriesOfWorkout } from '@/features/workout/workoutCalories';
 import { buildWorkoutStats, formatTime, formatWorkoutDate } from '@/lib/history';
 import { goBack } from '@/lib/navigation';
 import { formatWeight } from '@/lib/units';
@@ -24,7 +25,8 @@ export default function WorkoutDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const unit = useSettings((state) => state.unit);
-  const { names, kinds } = useExerciseCatalog();
+  const bodyWeightKg = useSettings((state) => state.bodyWeightKg);
+  const { names, kinds, nameKeys } = useExerciseCatalog();
   const lang = i18n.language;
 
   const workout = useMemo(() => getWorkout(db, id), [id]);
@@ -41,6 +43,7 @@ export default function WorkoutDetailScreen() {
       volumeKg: stats?.volumeKg ?? 0,
       setCount: stats?.setCount ?? 0,
       exerciseCount: stats?.exercises.length ?? 0,
+      calories: caloriesOfWorkout(workout, stats, nameKeys, bodyWeightKg),
     },
     t,
     unit,

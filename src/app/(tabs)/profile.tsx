@@ -11,6 +11,7 @@ import { StatGrid } from '@/components/StatGrid';
 import { db } from '@/db/client';
 import { deleteAllWorkouts } from '@/db/repositories/workouts';
 import { useWorkoutHistory } from '@/features/history/useWorkoutHistory';
+import { BodySection } from '@/features/profile/BodySection';
 import { ProgressOverview } from '@/features/progress/ProgressOverview';
 import { computeOverallStats, REST_OPTIONS_SECONDS } from '@/lib/stats';
 import type { WeightUnit } from '@/lib/units';
@@ -59,6 +60,8 @@ export default function ProfileScreen() {
       <Text style={styles.title}>{t('profile.statsTitle')}</Text>
       <StatGrid stats={tiles} />
       {stats.workouts > 0 && <ProgressOverview history={history} />}
+
+      <BodySection />
 
       <Text style={styles.title}>{t('profile.settings')}</Text>
 

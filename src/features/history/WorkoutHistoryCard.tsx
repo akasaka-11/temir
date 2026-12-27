@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseThumb } from '@/features/exercises/ExerciseThumb';
+import { formatCalories } from '@/features/workout/workoutCalories';
 import { formatWorkoutDate } from '@/lib/history';
 import { formatWeight } from '@/lib/units';
 import { formatDuration } from '@/lib/workoutMath';
@@ -18,6 +19,8 @@ const MAX_EXERCISE_LINES = 4;
 type Props = {
   item: HistoryItem;
   names: ReadonlyMap<string, string>;
+  /** Estimated kcal, or null while the body weight is unknown. */
+  calories: number | null;
   onPress: () => void;
 };
 
@@ -30,7 +33,7 @@ function Metric({ icon, text }: { icon: ComponentProps<typeof Ionicons>['name'];
   );
 }
 
-export const WorkoutHistoryCard = memo(function WorkoutHistoryCard({ item, names, onPress }: Props) {
+export const WorkoutHistoryCard = memo(function WorkoutHistoryCard({ item, names, calories, onPress }: Props) {
   const { t, i18n } = useTranslation();
   const unit = useSettings((state) => state.unit);
   const { workout, stats } = item;
@@ -53,6 +56,9 @@ export const WorkoutHistoryCard = memo(function WorkoutHistoryCard({ item, names
           text={`${formatWeight(stats.volumeKg, unit, i18n.language)} ${t(`units.${unit}`)}`}
         />
         <Metric icon="checkmark-done-outline" text={t('units.sets', { count: stats.setCount })} />
+        {calories !== null && (
+          <Metric icon="flame-outline" text={`${formatCalories(calories, i18n.language)} ${t('units.kcal')}`} />
+        )}
       </View>
 
       <View style={styles.exercises}>

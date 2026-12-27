@@ -16,7 +16,12 @@ export type WorkoutSummary = {
 export type FinishResult = { status: 'empty' } | { status: 'saved'; summary: WorkoutSummary };
 
 /** Saves the workout (completed sets only) and returns the summary with new records. */
-export function finishWorkout(db: Database, workout: ActiveWorkout, now = Date.now()): FinishResult {
+export function finishWorkout(
+  db: Database,
+  workout: ActiveWorkout,
+  bodyWeightKg: number | null,
+  now = Date.now(),
+): FinishResult {
   const sets = collectCompletedSets(workout);
   if (sets.length === 0) return { status: 'empty' };
 
@@ -35,6 +40,7 @@ export function finishWorkout(db: Database, workout: ActiveWorkout, now = Date.n
     startedAt: workout.startedAt,
     finishedAt: now,
     routineId: workout.routineId,
+    bodyWeightKg,
     sets,
   });
 

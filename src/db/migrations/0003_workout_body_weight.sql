@@ -1,0 +1,1 @@
+ALTER TABLE `workouts` ADD `body_weight_kg` real;

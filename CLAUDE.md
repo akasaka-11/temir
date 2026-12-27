@@ -154,6 +154,9 @@ src/
 - Рисунки упражнений: `assets/exercises/<name_key>-{thumb,1,2}.png` (белые линии, 2 кадра движения), источник — Workout Guide / Everkinetic, **CC BY-SA 4.0** → указание авторов обязательно (строка в профиле, README, `assets/exercises/ATTRIBUTION.md`), не убирать. Готовит `scripts/prepare-exercise-art.py`, он же пишет `exerciseArt.generated.ts`. Набор фото free-exercise-db не брать: права на снимки не подтверждены. Для `swimming` и `reverse_pec_deck` верного рисунка нет → иконка. Новое встроенное упражнение без рисунка роняет тест `exerciseArt.test.ts` → добавить рисунок или внести в список исключений.
 - Дизайн: чёрно-белый, карточки `radius.lg`, кнопки и чипы `radius.pill`; на главной — полоса недели (`WeekStrip`), в карточках шаблонов — ряд рисунков (`ExerciseThumbRow`).
 
+- Вес и рост — в профиле (`BodySection`, `useSettings`: `bodyWeightKg`, `heightCm`; проверка ввода и ИМТ — `src/lib/body.ts`). Калории — `src/lib/calories.ts`: MET × вес × часы, бег с дистанцией — по темпу, силовые — по времени тренировки (не больше 4 мин на подход). Рост на калории не влияет, только на ИМТ. Вес в день тренировки сохраняется в `workouts.body_weight_kg` (миграция 0003), у старых тренировок берётся текущий. Новое встроенное кардио → добавить MET в `CARDIO_MET` (тест проверяет).
+- Свои анимации упражнений: `tools/exercise-figure` (Go, одна 3D-модель на все упражнения), в приложении пока не используются.
+
 Веб-версия (PWA, для установки на экран «Домой»):
 - Опубликовано: https://temir-pearl.vercel.app (Vercel, команда «lunariz's projects»), код — публичный https://github.com/akasaka-11/temir. Пуш в `main` → Vercel пересобирает сайт сам.
 - Сборка `npm.cmd run web:build` → `dist/`; локально `npm.cmd run web:serve` (порт 8096, те же заголовки, что на хостинге). Хостинг — Vercel (`vercel.json`: COOP/COEP-заголовки для SQLite, SPA-rewrite).

@@ -13,6 +13,7 @@ import { describeError } from '@/lib/errors';
 import type { ActiveWorkout } from '@/lib/activeWorkout';
 import { countCompletedSets } from '@/lib/activeWorkout';
 import { useActiveWorkout } from '@/store/activeWorkout';
+import { useSettings } from '@/store/settings';
 import { colors, radius, spacing, typography } from '@/theme';
 
 import { ExerciseCard } from './ExerciseCard';
@@ -53,7 +54,7 @@ export function ActiveWorkoutView({ workout }: { workout: ActiveWorkout }) {
   function finish() {
     let result: ReturnType<typeof finishWorkout>;
     try {
-      result = finishWorkout(db, workout);
+      result = finishWorkout(db, workout, useSettings.getState().bodyWeightKg);
     } catch (error) {
       // The workout stays in the store, so nothing is lost and the user can retry.
       showAlert(t('workout.saveErrorTitle'), describeError(error));

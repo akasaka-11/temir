@@ -1,12 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
 import { StatGrid } from '@/components/StatGrid';
-import { useExerciseNames } from '@/features/exercises/useExerciseNames';
+import { db } from '@/db/client';
+import { getSetsForWorkouts, getWorkout } from '@/db/repositories/workouts';
+import { useExerciseCatalog } from '@/features/exercises/useExerciseNames';
 import { buildWorkoutStatTiles } from '@/features/workout/statTiles';
 import { formatRecordValue } from '@/features/workout/formatSet';
+import { caloriesOfWorkout } from '@/features/workout/workoutCalories';
+import { buildWorkoutStats } from '@/lib/history';
 import { goBack } from '@/lib/navigation';
 import { useActiveWorkout } from '@/store/activeWorkout';
 import { useSettings } from '@/store/settings';
@@ -16,7 +21,16 @@ export default function WorkoutSummaryScreen() {
   const { t, i18n } = useTranslation();
   const summary = useActiveWorkout((state) => state.summary);
   const unit = useSettings((state) => state.unit);
-  const names = useExerciseNames();
+  const bodyWeightKg = useSettings((state) => state.bodyWeightKg);
+  const { names, nameKeys } = useExerciseCatalog();
+
+  const workoutId = summary?.workoutId;
+  const calories = useMemo(() => {
+    const workout = workoutId === undefined ? undefined : getWorkout(db, workoutId);
+    if (!workout) return null;
+    const saved = buildWorkoutStats(getSetsForWorkouts(db, [workout.id])).get(workout.id);
+    return caloriesOfWorkout(workout, saved, nameKeys, bodyWeightKg);
+  }, [workoutId, nameKeys, bodyWeightKg]);
 
   function close() {
     useActiveWorkout.getState().setSummary(null);
@@ -25,7 +39,7 @@ export default function WorkoutSummaryScreen() {
 
   if (!summary) return null;
 
-  const stats = buildWorkoutStatTiles(summary, t, unit, i18n.language);
+  const stats = buildWorkoutStatTiles({ ...summary, calories }, t, unit, i18n.language);
 
   return (
     <View style={styles.screen}>
@@ -36,6 +50,7 @@ export default function WorkoutSummaryScreen() {
         <View style={styles.stats}>
           <StatGrid stats={stats} />
         </View>
+        {calories === null && <Text style={styles.muted}>{t('summary.caloriesHint')}</Text>}
 
         <Text style={styles.section}>{t('summary.records', { count: summary.records.length })}</Text>
         {summary.records.length === 0 ? (

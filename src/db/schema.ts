@@ -112,6 +112,8 @@ export const workouts = sqliteTable(
     finishedAt: integer('finished_at'),
     routineId: text('routine_id').references(() => routines.id, { onDelete: 'set null' }),
     notes: text('notes'),
+    /** The user's own weight that day, for the calorie estimate (null when unknown). */
+    bodyWeightKg: real('body_weight_kg'),
     ...timestamps,
   },
   (table) => [index('workouts_started_at_idx').on(table.startedAt)],

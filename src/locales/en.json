@@ -56,7 +56,9 @@
     "exercises": "Exercises",
     "records_one": "{{count}} new record",
     "records_other": "{{count}} new records",
-    "noRecords": "No new records this time. Records appear once an exercise has history."
+    "noRecords": "No new records this time. Records appear once an exercise has history.",
+    "calories": "Calories",
+    "caloriesHint": "Add your weight in the profile to see estimated calories here."
   },
   "records": {
     "weight": "Heaviest weight",
@@ -133,6 +135,14 @@
       "topExercises": "Most trained exercises",
       "sessions_one": "{{count}} workout",
       "sessions_other": "{{count}} workouts"
+    },
+    "body": {
+      "title": "My body",
+      "weight": "Weight",
+      "height": "Height",
+      "range": "From {{min}} to {{max}}",
+      "bmi": "Body mass index: {{value}}",
+      "hint": "Your weight is used to estimate workout calories; weight and height give your body mass index. This data stays on this device."
     }
   },
   "database": {
@@ -148,7 +158,9 @@
     "lb": "lb",
     "sets_one": "{{count}} set",
     "sets_other": "{{count}} sets",
-    "km": "km"
+    "km": "km",
+    "cm": "cm",
+    "kcal": "kcal"
   },
   "muscleGroups": {
     "chest": "Chest",

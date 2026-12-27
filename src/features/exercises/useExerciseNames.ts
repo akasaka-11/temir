@@ -11,6 +11,8 @@ export type ExerciseCatalog = {
   /** id -> name in the current language. */
   names: ReadonlyMap<string, string>;
   kinds: ReadonlyMap<string, ExerciseKind>;
+  /** Built-in exercises only: id -> language-independent key. */
+  nameKeys: ReadonlyMap<string, string>;
 };
 
 /** Names and kinds of all exercises, updated live and on language change. */
@@ -23,6 +25,7 @@ export function useExerciseCatalog(): ExerciseCatalog {
     return {
       names: new Map(data.map((exercise) => [exercise.id, getExerciseName(exercise, translated)])),
       kinds: new Map(data.map((exercise) => [exercise.id, exercise.kind])),
+      nameKeys: new Map(data.flatMap((exercise) => (exercise.nameKey ? [[exercise.id, exercise.nameKey]] : []))),
     };
   }, [data, t, i18n.language]); // i18n.language: rebuild names after a language switch
 }
