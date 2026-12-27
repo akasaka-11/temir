@@ -1,6 +1,10 @@
 package main
 
-import "math"
+import (
+	"fmt"
+	"math"
+	"os"
+)
 
 // Bone lengths in cm.
 const (
@@ -8,6 +12,7 @@ const (
 	foreArm  = 25.5
 	thigh    = 41.5
 	shank    = 40.5
+	ankleUp  = 8.5 // ankle above the sole
 )
 
 // rot is a unit vector in the side plane; 0 points forward, 90 up.
@@ -24,24 +29,72 @@ func bend(a, b V, la, lb float64, pole V) V {
 	return a.add(u.mul(x)).add(ortho(pole, u).mul(math.Sqrt(math.Max(0, la*la-x*x))))
 }
 
-// trunk places the pelvis, spine, head and shoulders. lean is the forward tilt in degrees.
-func trunk(pelvis V, lean float64) Pose {
-	up, front := rot(90-lean), rot(-lean)
-	p := Pose{pelvis: pelvis, neck: pelvis.add(up.mul(50))}
-	p.headU, p.headF = rot(90-lean*.5), rot(-lean*.5)
+// trunk places the pelvis, spine, head and shoulders. lean is the forward tilt in degrees:
+// 0 = upright, 90 = face down, -90 = on the back.
+func trunk(pelvis V, lean float64) Pose { return curled(pelvis, lean, 0) }
+
+// curled also rounds the spine forward by curl degrees; the chest then leans by lean+curl.
+func curled(pelvis V, lean, curl float64) Pose {
+	p := Pose{pelvis: pelvis, up: rot(90 - lean), front: rot(-lean), curl: curl}
+	top := lean + curl
+	p.chestU, p.chestF = rot(90-top), rot(-top)
+	p.headU, p.headF = rot(90-top*.5), rot(-top*.5)
+	if math.Abs(top) > 60 {
+		p.headU, p.headF = rot(90-top*.9), rot(-top*.9)
+	}
+	t := p.spine()
+	p.neck = t.at(50, 0, 0)
 	for i, z := range []float64{1, -1} {
 		p.hip[i] = pelvis.add(V{0, 0, 9.5 * z})
-		p.shoulder[i] = pelvis.add(up.mul(44.5)).add(front.mul(1.5)).add(V{0, 0, 18.6 * z})
+		p.shoulder[i] = t.at(44.5, 1.5, 0).add(V{0, 0, 18.6 * z})
 	}
 	return p
 }
 
-// feet puts both ankles at (x, y) and lets the knees bend forward and slightly out.
+// spine is the trunk's own coordinate system, following the curl.
+func (p *Pose) spine() Trunk {
+	return Trunk{c: p.pelvis, bu: p.up, bf: p.front, u: p.chestU, f: p.chestF, z: 1, curl: p.curl * math.Pi / 180}
+}
+
+// lookAt tilts the head: deg is its lean, like the trunk's.
+func (p *Pose) lookAt(deg float64) { p.headU, p.headF = rot(90-deg), rot(-deg) }
+
+// shift moves the trunk and the joints placed so far.
+func (p *Pose) shift(d V) {
+	p.pelvis, p.neck = p.pelvis.add(d), p.neck.add(d)
+	for i := range p.hip {
+		p.hip[i], p.shoulder[i] = p.hip[i].add(d), p.shoulder[i].add(d)
+	}
+}
+
+// foot puts one ankle and bends the knee towards pole.
+func (p *Pose) foot(i int, ankle, pole V) {
+	if d := ankle.sub(p.hip[i]).len(); d > thigh+shank+.5 {
+		warn("leg", d-thigh-shank)
+	}
+	p.ankle[i] = ankle
+	p.knee[i] = bend(p.hip[i], ankle, thigh, shank, pole)
+	p.kneeF[i] = ortho(pole, ankle.sub(p.hip[i]).norm())
+}
+
+// legDeg places a leg by the directions of thigh and shin in the side plane.
+func (p *Pose) legDeg(i int, thighDeg, shinDeg float64, kneeF V) {
+	p.knee[i] = p.hip[i].add(rot(thighDeg).mul(thigh))
+	p.ankle[i] = p.knee[i].add(rot(shinDeg).mul(shank))
+	p.kneeF[i] = kneeF
+}
+
+// feet puts both ankles at (x, y) and lets the knees bend towards pole and slightly out.
 func (p *Pose) feet(x, y, width, kneesOut float64, pole V) {
 	for i, z := range []float64{1, -1} {
-		p.ankle[i] = V{x, y, width * z}
-		p.knee[i] = bend(p.hip[i], p.ankle[i], thigh, shank, pole.add(V{0, 0, kneesOut * z}))
+		p.foot(i, V{x, y, width * z}, pole.add(V{0, 0, kneesOut * z}))
 	}
+}
+
+// onBall stands on the ball of the foot, with the heel raised by deg.
+func (p *Pose) onBall(i int, ball V, deg float64, pole V) {
+	p.toes[i] = rot(-deg)
+	p.foot(i, ball.sub(rot(-deg).mul(11)).add(rot(90-deg).mul(ankleUp)), pole)
 }
 
 // grip closes both hands on a bar at height and depth c, width apart; the elbows follow.
@@ -54,6 +107,9 @@ func (p *Pose) grip(c V, width float64, palm, elbowPole V) {
 
 // hold closes one hand on a handle at bar; the wrist and the elbow follow.
 func (p *Pose) hold(i int, bar, palm, pole V) {
+	if d := bar.sub(p.shoulder[i]).len(); d > upperArm+foreArm+8.6 {
+		warn("arm", d-upperArm-foreArm-8.6)
+	}
 	w := bar
 	for n := 0; n < 12; n++ {
 		p.elbow[i] = bend(p.shoulder[i], w, upperArm, foreArm, pole)
@@ -61,9 +117,54 @@ func (p *Pose) hold(i int, bar, palm, pole V) {
 		w = bar.sub(f.mul(8)).sub(ortho(palm, f).mul(2.5))
 	}
 	p.wrist[i], p.bar[i] = w, bar
+	p.flat[i] = V{}
 	f := w.sub(p.elbow[i]).norm()
-	p.flexU[i] = ortho(f, p.elbow[i].sub(p.shoulder[i]).norm())
-	p.flexF[i] = ortho(palm, f)
-	// The biceps thickens with the bend of the elbow.
-	p.flex = math.Max(0, math.Min(1, (1+f.dot(p.shoulder[i].sub(p.elbow[i]).norm()))/1.7))
+	p.setArm(i, ortho(palm, f), pole)
 }
+
+// place puts an open hand on a surface: at is under the palm, fingers is where they point.
+func (p *Pose) place(i int, at, fingers, palm, pole V) {
+	w := at.sub(fingers.mul(6)).sub(palm.mul(3.2))
+	if d := w.sub(p.shoulder[i]).len(); d > upperArm+foreArm+.5 {
+		warn("open hand", d-upperArm-foreArm)
+	}
+	p.elbow[i] = bend(p.shoulder[i], w, upperArm, foreArm, pole)
+	p.wrist[i], p.bar[i], p.flat[i], p.palm[i] = w, at, fingers, palm
+	f := w.sub(p.elbow[i]).norm()
+	// With the wrist bent back, the inner side of the forearm looks away from the fingers.
+	p.setArm(i, ortho(palm.add(fingers.mul(-.8*math.Abs(f.dot(palm)))), f), pole)
+}
+
+// armDeg places an arm by directions in the side plane; out moves the elbow outwards (cm).
+func (p *Pose) armDeg(i int, upper, fore, out float64, palm V) {
+	z := 1 - 2*float64(i)
+	d := rot(upper).mul(upperArm)
+	d[2] = out * z
+	p.elbow[i] = p.shoulder[i].add(d.norm().mul(upperArm))
+	p.wrist[i] = p.elbow[i].add(rot(fore).mul(foreArm))
+	p.flat[i] = V{}
+	p.bar[i] = p.wrist[i].add(rot(fore).mul(8)).add(ortho(palm, rot(fore)).mul(2.5))
+	p.setArm(i, ortho(palm, rot(fore)), rot(upper-90))
+}
+
+// setArm finds which side of the upper arm is its front. pole points to the elbow's tip.
+func (p *Pose) setArm(i int, palm, pole V) {
+	u := p.elbow[i].sub(p.shoulder[i]).norm()
+	f := p.wrist[i].sub(p.elbow[i]).norm()
+	p.flexF[i] = palm
+	// A nearly straight arm has no visible bend, so the pole decides there.
+	p.flexU[i] = ortho(f.sub(u.mul(f.dot(u))).add(ortho(pole, u).mul(-.12)), u)
+	// The biceps thickens with the bend of the elbow.
+	p.flex[i] = math.Max(0, math.Min(1, (1-f.dot(u))/1.7))
+}
+
+// handAxis is the direction of a handle held in the closed hand.
+func (p *Pose) handAxis(i int) V {
+	return seg(p.elbow[i], p.wrist[i], p.flexF[i], 1-2*float64(i)).o
+}
+
+func warn(what string, cm float64) {
+	fmt.Fprintf(os.Stderr, "%s: %s cannot reach, %.1f cm short\n", current, what, cm)
+}
+
+var current string // exercise and frame being drawn, for the warnings

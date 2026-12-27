@@ -41,13 +41,19 @@ func (s *Scene) tubes(k float64, radii []float64, points ...V) *Prim {
 
 type Pose struct {
 	hip, knee, ankle [2]V // index 0: left (+z), 1: right (-z)
+	kneeF            [2]V // where the kneecaps look
 	pelvis, neck     V
+	up, front        V       // axes of the pelvis
+	chestU, chestF   V       // axes of the chest; they differ from the pelvis when the spine is curled
+	curl             float64 // forward curl of the spine, degrees
 	shoulder, elbow  [2]V
 	wrist, bar       [2]V
 	flexU, flexF     [2]V // front of the upper arm; where the palm faces
 	headU, headF     V
-	flex             float64 // 0 = straight elbow, 1 = fully bent
-	toes             V       // where the toes point; zero value = standing on the floor
+	flex             [2]float64 // 0 = straight elbow, 1 = fully bent
+	flat, palm       [2]V       // open hand: where the fingers point and the palm faces; zero = closed
+	handU            [2]V       // direction of the closed hand when the wrist is bent; zero = in line with the forearm
+	toes             [2]V       // where the toes point; zero value = standing on the floor
 }
 
 // The trunk under the muscles: half depth, half width and middle of its cross-section by height.
@@ -84,13 +90,52 @@ func trunkAt(h float64) (rf, ro, fc float64) {
 }
 
 // Trunk addresses points on the trunk of one side of the body.
+// bu and bf are its axes at the pelvis, u and f at the chest; between them the spine is an arc.
 type Trunk struct {
-	c, u, f V
-	z       float64
+	c, bu, bf V
+	u, f      V
+	z         float64
+	curl      float64 // radians
 }
 
+// The spine bends between these heights.
+const curlFrom, curlTo = 6.0, 40.0
+
 func (t Trunk) at(h, f, o float64) V {
-	return t.c.add(t.u.mul(h)).add(t.f.mul(f)).add(side.mul(o * t.z))
+	x, y := h, f
+	if t.curl != 0 && h > curlFrom {
+		r := (curlTo - curlFrom) / t.curl
+		a := math.Min(h, curlTo) - curlFrom
+		a /= r
+		x = curlFrom + (r-f)*math.Sin(a) + math.Max(0, h-curlTo)*math.Cos(a)
+		y = r - (r-f)*math.Cos(a) + math.Max(0, h-curlTo)*math.Sin(a)
+	}
+	return t.c.add(t.bu.mul(x)).add(t.bf.mul(y)).add(side.mul(o * t.z))
+}
+
+// straight undoes the curl: it returns height and depth of a point given in the pelvis axes.
+func straight(x, y, curl float64) (h, f float64) {
+	if curl == 0 || x <= curlFrom {
+		return x, y
+	}
+	r := (curlTo - curlFrom) / curl
+	dx, dy := x-curlFrom, y-r
+	if curl > 0 {
+		dy = -dy
+	}
+	a := math.Atan2(dx, dy) // angle along the arc
+	full := math.Abs(curl)
+	if a >= full {
+		c, s := math.Cos(curl), math.Sin(curl)
+		// Upper straight part, rotated as a whole.
+		px, py := x-curlFrom-r*s, y-r+r*c
+		return curlTo + px*c + py*s, -px*s + py*c
+	}
+	f = math.Hypot(dx, dy)
+	if curl > 0 {
+		return curlFrom + a*r, r - f
+	}
+	return curlFrom - a*r, r + f
 }
 
 // on is a point on the surface: 0 deg = front middle, 90 = side, 180 = spine.
@@ -101,9 +146,8 @@ func (t Trunk) on(h, deg, lift float64) V {
 }
 
 func body(s *Scene, p Pose) {
-	u := p.neck.sub(p.pelvis).norm()
-	t := Trunk{p.pelvis, u, ortho(V{1, 0, 0}, u), 1}
-	s.push(&Prim{kind: kLoft, c: t.c, u: t.u, f: t.f, s: side, group: gSkin})
+	t := p.spine()
+	s.push(&Prim{kind: kLoft, c: t.c, u: t.bu, f: t.bf, s: side, r1: t.curl, group: gSkin})
 	head(s, p, t)
 	for i, z := range []float64{1, -1} {
 		t.z = z
@@ -157,7 +201,7 @@ func front(s *Scene, t Trunk, p Pose, a Seg) {
 	block := func(h, half, deg, wide float64) {
 		c := t.on(h, deg, -.2)
 		up := t.on(h+2, deg, 0).sub(t.on(h-2, deg, 0)).norm()
-		n := ortho(t.f.mul(math.Cos(deg*math.Pi/180*.7)).add(side.mul(t.z*math.Sin(deg*math.Pi/180*.7))), up)
+		n := ortho(t.at(h, 1, 0).sub(t.at(h, 0, 0)).mul(math.Cos(deg*math.Pi/180*.7)).add(side.mul(t.z*math.Sin(deg*math.Pi/180*.7))), up)
 		s.push(&Prim{kind: kBox, c: c, u: up, f: n, s: up.cross(n), r: V{half, 1.25, wide}, r1: 1.2, k: .7, group: gSkin})
 	}
 	block(25.6, 2.9, 14, 3.0)
@@ -200,8 +244,8 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 	s.muscle(.8, sheet([][]V{
 		{t.on(29, 176, .1), t.on(29.5, 158, .6), mix(tip, t.on(32, 125, 1.5), .5), mix(t.on(36, 104, 2.4), in(.12), .55), in(.16)},
 		{t.on(22, 176, .1), t.on(24, 152, .8), t.on(27, 124, 2.0), mix(t.on(32, 98, 2.6), in(.16), .40), in(.19)},
-		{t.on(14, 175, .1), t.on(18, 148, .6), t.on(22, 120, 1.6), mix(t.on(28, 92, 2.0), in(.2), .28), in(.23)},
-		{t.on(8, 172, -.2), t.on(11.5, 145, .1), t.on(16, 119, .7), mix(t.on(23.5, 92, .9), in(.24), .18), in(.27)},
+		{t.on(14, 175, .1), t.on(19, 149, .6), t.on(24.5, 122, 1.6), mix(t.on(30, 94, 2.0), in(.2), .29), in(.23)},
+		{t.on(7, 174, -.2), t.on(14, 148, .1), t.on(21, 121, .7), mix(t.on(28, 95, .9), in(.24), .2), in(.27)},
 	}, [][]float64{{.4, .9, 1.5, 1.9, 1.2}, {.4, 1.2, 2.0, 2.2, 1.3}, {.4, 1.1, 1.9, 1.9, 1.2}, {.3, .6, 1.0, 1.1, .8}}))
 
 	// Teres major and infraspinatus fill the blade between lat and rear deltoid.
@@ -227,7 +271,7 @@ func back(s *Scene, t Trunk, p Pose, i int, a Seg) {
 
 func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
 	e, w := p.elbow[i], p.wrist[i]
-	x := p.flex
+	x := p.flex[i]
 	sh := a.a
 	s.cone(a.at(0, 0, 0), a.at(1, 0, 0), 3.6, 2.6, 1.5, gSkin)
 
@@ -273,7 +317,28 @@ func arm(s *Scene, t Trunk, p Pose, i int, a Seg, z float64) {
 		f.at(.36, -1.3, 0).add(out.mul(.8)).sub(crook.mul(.3)), f.at(.66, -1.1, .4), f.at(.96, -.8, .2))
 	s.tubes(.8, []float64{1.0, 1.7, 1.4, .9}, e.sub(crook.mul(1.6)).add(f.u.mul(1.5)), f.at(.26, -.8, 0).sub(out.mul(1.6)).sub(crook.mul(.9)), f.at(.55, -.9, -1.3), f.at(.92, -.4, -1.7))
 	s.ell(f.at(.98, 0, 0), f.u, f.f, 3, 1.8, 2.7, 1.5, gSkin)
-	hand(s, f, p.bar[i])
+	if p.flat[i] != (V{}) {
+		openHand(s, w, p.flat[i], p.palm[i], z)
+	} else {
+		if h := p.handU[i]; h != (V{}) { // bent wrist
+			f = seg(w.sub(h.mul(foreArm)), w, p.flexF[i], z)
+		}
+		hand(s, f, p.bar[i])
+	}
+}
+
+// openHand is flat: fingers is where they point, palm where the palm faces.
+func openHand(s *Scene, w, fingers, palm V, z float64) {
+	fingers = fingers.norm()
+	palm = ortho(palm, fingers)
+	thumb := fingers.cross(palm).mul(z)
+	at := func(l, o, up float64) V { return w.add(fingers.mul(l)).add(thumb.mul(o)).add(palm.mul(up)) }
+	s.ell(at(5.2, 0, .9), fingers, palm, 5.6, 1.7, 4.3, 1.6, gSkin)
+	for j, o := range []float64{-3.4, -1.2, 1.1, 3.3} {
+		l := []float64{6.2, 7.8, 8.2, 7.4}[j]
+		s.muscle(.35, []*Prim{{kind: kCone, c: at(8.6, o, 1.1), b: at(8.6+l, o*1.15, 1.6), r1: 1.15, r2: .85}})
+	}
+	s.muscle(.8, []*Prim{{kind: kCone, c: at(2.6, 2.6, 1), b: at(7.4, 6.6, 1.6), r1: 1.7, r2: 1.05}})
 }
 
 // hand is closed around a bar that lies along f.o.
@@ -301,10 +366,24 @@ func hand(s *Scene, f Seg, bar V) {
 	})
 }
 
+func thighFront(p Pose, i int) V {
+	if p.kneeF[i] == (V{}) {
+		return V{.35, 1, 0}
+	}
+	return p.kneeF[i]
+}
+
+func shinFront(p Pose, i int) V {
+	if p.kneeF[i] == (V{}) {
+		return V{1, .1, 0}
+	}
+	return p.kneeF[i]
+}
+
 func leg(s *Scene, p Pose, i int, z float64) {
 	h, k, a := p.hip[i], p.knee[i], p.ankle[i]
-	t := seg(h, k, V{.35, 1, 0}, z)
-	c := seg(k, a, V{1, .1, 0}, z)
+	t := seg(h, k, thighFront(p, i), z)
+	c := seg(k, a, shinFront(p, i), z)
 	s.cone(t.at(0, 0, 0), t.at(1, 0, 0), 6.6, 4.2, 3, gSkin)
 	// Quadriceps: rectus in the middle, the outer sweep and the teardrop above the knee.
 	s.tubes(.9, []float64{2.4, 3.9, 3.4, 1.5}, t.at(.02, 3.4, 1.4), t.at(.36, 4.5, .9), t.at(.68, 3.9, .4), t.at(.93, 3.4, 0))
@@ -333,16 +412,16 @@ func leg(s *Scene, p Pose, i int, z float64) {
 	s.tubes(.9, []float64{1.1, 1.6, 1.3, .8}, c.at(.08, 0, 3.4), c.at(.34, -.1, 3.2), c.at(.62, -.3, 2.6), c.at(.94, -.9, 2.2))
 	s.ell(c.at(.98, 0, 1.9), c.u, c.f, 1.7, 1.6, 1.5, 1, gSkin)
 	s.ell(c.at(.95, 0, -1.9), c.u, c.f, 1.7, 1.6, 1.5, 1, gSkin)
-	shoe(s, a, p.toes, z)
+	shoe(s, a, k.sub(a).norm().add(shinFront(p, i).mul(.6)), p.toes[i], z)
 }
 
 // shoe is built around the ankle, 8.5 cm above the sole, and turned with the foot.
-func shoe(s *Scene, a, toes V, z float64) {
+func shoe(s *Scene, a, top, toes V, z float64) {
 	fd := V{math.Cos(.12), 0, math.Sin(.12) * z}
 	fu := V{0, 1, 0}
 	if toes != (V{}) {
 		fd = toes.norm()
-		fu = ortho(V{1, 0, 0}, fd)
+		fu = ortho(top, fd)
 	}
 	fs := fd.cross(fu).mul(z)
 	g := func(x, y, o float64) V {
@@ -360,11 +439,12 @@ func shoe(s *Scene, a, toes V, z float64) {
 }
 
 func shorts(s *Scene, p Pose, t Trunk) {
-	c := s.push(&Prim{kind: kLoft, c: t.c, u: t.u, f: t.f, s: side, grow: 2.7, group: gCloth})
+	t.u, t.f = t.bu, t.bf
+	c := s.push(&Prim{kind: kLoft, c: t.c, u: t.bu, f: t.bf, s: side, r1: t.curl, grow: 2.7, group: gCloth})
 	c.cuts = [][2]V{{t.at(6.5, 0, 0), t.u.sub(t.f.mul(.03)).norm()}}
 	for i, z := range []float64{1, -1} {
 		t.z = z
-		g := seg(p.hip[i], p.knee[i], V{.35, 1, 0}, z)
+		g := seg(p.hip[i], p.knee[i], thighFront(p, i), z)
 		q := s.ell(mix(t.on(-3, 152, -3.5), g.at(.05, -5, 0), .4), t.u, t.f, 9.5, 7.2, 7.6, 3, gCloth) // seat
 		q.cuts = c.cuts
 		q = s.cone(g.at(-.08, -.2, .4), g.at(.6, 0, .3), 9.8, 9.3, 4, gCloth)

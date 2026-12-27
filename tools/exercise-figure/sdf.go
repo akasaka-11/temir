@@ -88,19 +88,22 @@ func (p *Prim) dist(q V) float64 {
 		}
 	case kLoft:
 		o := q.sub(p.c)
-		h := o.dot(p.u)
+		h, fw := straight(o.dot(p.u), o.dot(p.f), p.r1)
 		c := math.Max(trunkU[0], math.Min(trunkU[len(trunkU)-1], h))
 		rf, ro, fc := trunkAt(c)
 		rf, ro = rf+p.grow, ro+p.grow
-		x, y := (o.dot(p.f)-fc)/rf, o.dot(p.s)/ro
-		k0 := math.Hypot(x, y)
-		k1 := math.Hypot(x/rf, y/ro)
+		x, y := (fw-fc)/rf, o.dot(p.s)/ro
+		w := (h - c) / 6.5 // rounded ends instead of flat ones
+		k0 := math.Sqrt(x*x + y*y + w*w)
+		k1 := math.Sqrt(x*x/rf/rf + y*y/ro/ro + w*w/6.5/6.5)
 		if k1 < 1e-9 {
 			d = -math.Min(rf, ro)
 		} else {
 			d = k0 * (k0 - 1) / k1
 		}
-		d = math.Hypot(math.Max(d, 0), h-c) + math.Min(d, 0)
+		if p.r1 != 0 {
+			d *= .72 // the curl squeezes space on its inner side
+		}
 	}
 	for _, c := range p.cuts {
 		d = math.Max(d, q.sub(c[0]).dot(c[1]))
@@ -111,6 +114,8 @@ func (p *Prim) dist(q V) float64 {
 type Scene struct {
 	groups [][]*Prim
 	labels int
+	// towerTop is the height of the next cable tower; 0 = the usual 208 cm.
+	towerTop float64
 }
 
 func (p *Prim) bound() {
@@ -140,7 +145,7 @@ func (p *Prim) bound() {
 			p.br = math.Max(p.br, e.bc.sub(p.bc).len()+e.br)
 		}
 	case kLoft:
-		p.bc, p.br = p.c.add(p.u.mul(21)), 36+p.grow
+		p.bc, p.br = p.c.add(p.u.mul(21)), 46+p.grow
 	}
 }
 

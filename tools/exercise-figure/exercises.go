@@ -4,19 +4,18 @@ package main
 type Exercise struct {
 	scene  func(x float64) *Scene
 	az, el float64 // camera: 0 = from the front, 90 = from the left side, 180 = from behind
-	size   float64 // visible height, cm
-	center V
+	loop   bool    // a cycle such as running: x runs from 0 to 1 and starts again
 }
 
 var exercises = map[string]Exercise{
-	"preacher_curl": {preacherCurl, 30, 19, 168, V{15, 61, -1}},
-	"squat":         {squat, 38, 9, 196, V{0, 86, 0}},
-	"pec_deck":      {pecDeck, 34, 13, 188, V{-8, 72, 0}},
+	"preacher_curl": {scene: preacherCurl, az: 30, el: 19},
+	"squat":         {scene: squat, az: 38, el: 9},
+	"pec_deck":      {scene: pecDeck, az: 34, el: 13},
 	// Not exercises: the body itself, to check the muscles.
-	"body_front": {standing, 20, 4, 190, V{0, 90, 0}},
-	"body_side":  {standing, 80, 4, 190, V{0, 90, 0}},
-	"body_back":  {standing, 200, 4, 190, V{0, 90, 0}},
-	"pull_up":    {pullUp, 212, 6, 246, V{8, 110, 0}},
+	"body_front": {scene: standing, az: 20, el: 4},
+	"body_side":  {scene: standing, az: 80, el: 4},
+	"body_back":  {scene: standing, az: 200, el: 4},
+	"pull_up":    {scene: pullUp, az: 212, el: 6},
 }
 
 func preacherCurl(x float64) *Scene {
@@ -24,7 +23,7 @@ func preacherCurl(x float64) *Scene {
 	const lean, upper = 17.0, -43.0
 	fore := lerp(-30, 96, x)
 	p := trunk(V{0, 51, 0}, lean)
-	p.flex = x
+	p.flex = [2]float64{x, x}
 	for i, z := range []float64{1, -1} {
 		p.hip[i][0] += 2
 		p.knee[i], p.ankle[i] = V{43, 48.5, 15.5 * z}, V{38, 8.5, 16 * z}
@@ -75,33 +74,19 @@ func squat(x float64) *Scene {
 // pullUp: x = 0 hanging, 1 with the chin over the bar.
 func pullUp(x float64) *Scene {
 	s := &Scene{}
-	const top = 214.0
+	const top = barTop
 	lean := lerp(2, -12, x)
-	shoulder := lerp(147, 193, x)
+	shoulder := lerp(148.5, 193, x)
 	p := trunk(V{lerp(-1, 1, x), shoulder - 44.5, 0}, lean)
 	for i := range p.shoulder {
 		p.shoulder[i] = p.shoulder[i].add(V{0, lerp(4, 0, x), 0})
 	}
 	p.feet(p.pelvis[0]-24, p.pelvis[1]-62, 7, .05, V{1, 0, 0})
-	p.toes = V{-.45, -1, 0}
+	p.toes = [2]V{{-.45, -1, 0}, {-.45, -1, 0}}
 	bar := V{0, top, 0}
 	p.grip(bar, 34, V{1, 0, 0}, V{lerp(.25, -.1, x), lerp(-.3, -1.2, x), 1})
 	body(s, p)
-	// Power tower: the bar is held in front of the posts, its ends are bent down.
-	s.beam(V{0, top, -50}, V{0, top, 50}, 1.5)
-	for _, q := range []float64{1, -1} {
-		at := func(x, y, z float64) V { return V{x, y, z * q} }
-		s.beam(at(0, top, 50), at(-4, top-7, 64), 1.5)
-		s.cone(at(-1.6, top-3, 56), at(-4, top-7, 64), 2.1, 2.1, 0, gPad)
-		s.profile(at(0, top+.6, 47), at(44, top+.6, 47), 2.2)
-		s.profile(at(44, top+3, 47), at(44, 3, 47), 2.8)
-		s.profile(at(16, top, 47), at(44, top-28, 47), 1.8)
-		s.foot(at(-38, 2.8, 47), at(58, 2.8, 47))
-		s.profile(at(12, 5, 47), at(43, 40, 47), 1.8)
-	}
-	s.profile(V{44, top - 10, -47}, V{44, top - 10, 47}, 2.2)
-	s.profile(V{44, 48, -47}, V{44, 48, 47}, 2.2)
-	s.profile(V{56, 2.8, -47}, V{56, 2.8, 47}, 2.2)
+	powerTower(s, 1)
 	return s
 }
 
@@ -167,4 +152,26 @@ func pecDeck(x float64) *Scene {
 	s.profile(V{-47, top + 2, -18}, V{-47, top + 2, 18}, 2.4)
 	s.profile(V{-47, 3, -18}, V{-47, 3, 18}, 2.4)
 	return s
+}
+
+const barTop = 214.0 // height of the pull-up bar
+
+// powerTower holds the pull-up bar in front of its posts; the ends of the bar are bent down.
+// With d = 1 the posts stand before the figure, with -1 behind it.
+func powerTower(s *Scene, d float64) {
+	const top = barTop
+	s.beam(V{0, top, -50}, V{0, top, 50}, 1.5)
+	for _, q := range []float64{1, -1} {
+		at := func(x, y, z float64) V { return V{x * d, y, z * q} }
+		s.beam(at(0, top, 50), at(-4, top-7, 64), 1.5)
+		s.cone(at(-1.6, top-3, 56), at(-4, top-7, 64), 2.1, 2.1, 0, gPad)
+		s.profile(at(0, top+.6, 47), at(44, top+.6, 47), 2.2)
+		s.profile(at(44, top+3, 47), at(44, 3, 47), 2.8)
+		s.profile(at(16, top, 47), at(44, top-28, 47), 1.8)
+		s.foot(at(-38, 2.8, 47), at(58, 2.8, 47))
+		s.profile(at(12, 5, 47), at(43, 40, 47), 1.8)
+	}
+	s.profile(V{44 * d, top - 10, -47}, V{44 * d, top - 10, 47}, 2.2)
+	s.profile(V{44 * d, 48, -47}, V{44 * d, 48, 47}, 2.2)
+	s.profile(V{56 * d, 2.8, -47}, V{56 * d, 2.8, 47}, 2.2)
 }

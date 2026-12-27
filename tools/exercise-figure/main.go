@@ -18,17 +18,21 @@ type Buf struct {
 	lb []int // label of the muscle or part
 }
 
-func render(s *Scene, n int, az, el, size float64, center V) *Buf {
+func camera(az, el float64) (dir, right, up V) {
 	a, e := az*math.Pi/180, el*math.Pi/180
-	dir := V{math.Cos(e) * math.Cos(a), math.Sin(e), math.Cos(e) * math.Sin(a)}.mul(-1)
-	right := dir.cross(V{0, 1, 0}).norm()
-	up := right.cross(dir)
+	dir = V{math.Cos(e) * math.Cos(a), math.Sin(e), math.Cos(e) * math.Sin(a)}.mul(-1)
+	right = dir.cross(yUp).norm()
+	return dir, right, right.cross(dir)
+}
+
+func render(s *Scene, n int, az, el, size float64, center V) *Buf {
+	dir, right, up := camera(az, el)
 	b := &Buf{n, make([]float64, n*n), make([]int, n*n), make([]int, n*n)}
 	var wg sync.WaitGroup
 	const tile = 8
 	px := size / float64(n)
 	ray := func(x, y float64) V {
-		return center.add(right.mul((x/float64(n) - .5) * size)).add(up.mul((.5 - y/float64(n)) * size)).sub(dir.mul(170))
+		return center.add(right.mul((x/float64(n) - .5) * size)).add(up.mul((.5 - y/float64(n)) * size)).sub(dir.mul(260))
 	}
 	rows := make(chan int, n)
 	for y := 0; y < n; y += tile {
@@ -45,7 +49,7 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 					mid, r := ray(float64(tx)+tile/2, float64(ty)+tile/2), tile*px*.75
 					near := s.along(mid, dir, r+1.5)
 					t0 := 0.0
-					for i := 0; i < 200 && t0 < 340; i++ {
+					for i := 0; i < 200 && t0 < 520; i++ {
 						d, _, _ := near.eval(mid.add(dir.mul(t0)))
 						if d < r+.05 {
 							break
@@ -55,7 +59,7 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 					for y := ty; y < min(n, ty+tile); y++ {
 						for x := tx; x < min(n, tx+tile); x++ {
 							o, t, id, lb := ray(float64(x), float64(y)), t0, -1, 0
-							for i := 0; i < 160 && t < 340; i++ {
+							for i := 0; i < 160 && t < 520; i++ {
 								d, g, l := near.eval(o.add(dir.mul(t)))
 								if d < .004 {
 									id, lb = g, l
@@ -64,7 +68,7 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 								t += d * .8
 							}
 							if id < 0 {
-								t = 500
+								t = 700
 							}
 							b.z[y*n+x], b.id[y*n+x], b.lb[y*n+x] = t, id, lb
 						}
@@ -243,8 +247,8 @@ func light(at func(x, y int) (float64, int), x, y int, px float64) float64 {
 		return math.Max(-3, math.Min(3, (c-a)/(4*px)))
 	}
 	gx, gy := slope(2, 0), slope(0, 2)
-	d := (.35*gx + .55*gy + .76) / math.Sqrt(1+gx*gx+gy*gy)
-	return .22 + 1.35*math.Pow(math.Max(0, d), 2.2)
+	d := (.32*gx - .50*gy + .80) / math.Sqrt(1+gx*gx+gy*gy)
+	return .24 + 1.5*math.Pow(math.Max(0, d), 2.2)
 }
 
 // Brightness of each material; the light changes it by about a half either way.
@@ -253,7 +257,7 @@ var tone = map[int]float64{gSkin: 82, gCloth: 34, gShoe: 72, gPad: 40, gMetal: 6
 func save(path string, n, k int, line, fill []float64) {
 	// Thicken the outline to a disc, then average k x k pixels.
 	out := make([]float64, n*n)
-	r := 2.3
+	r := 2.3 * float64(n) / 1200
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
 			v := line[y*n+x]
@@ -262,7 +266,7 @@ func save(path string, n, k int, line, fill []float64) {
 			}
 			q := r
 			if v < 1 {
-				q = .6 + 1.5*v
+				q = (.6 + 1.5*v) * float64(n) / 1200
 			}
 			c := int(math.Ceil(q))
 			for dy := -c; dy <= c; dy++ {
@@ -300,7 +304,27 @@ func save(path string, n, k int, line, fill []float64) {
 	png.Encode(w, img)
 }
 
-// Usage: exercisefigure <name|all> [draft]
+// fit finds the smallest square view that holds the figure and its equipment in every frame.
+func fit(e Exercise, phase func(int) float64) (center V, size float64) {
+	const n, wide = 170, 560.0
+	mid := V{0, 90, 0}
+	x0, y0, x1, y1 := n, n, 0, 0
+	for i := 1; i <= 5; i++ {
+		b := render(e.scene(phase(i)), n, e.az, e.el, wide, mid)
+		for j, id := range b.id {
+			if id >= 0 {
+				x0, x1 = min(x0, j%n), max(x1, j%n)
+				y0, y1 = min(y0, j/n), max(y1, j/n)
+			}
+		}
+	}
+	_, right, up := camera(e.az, e.el)
+	px := wide / n
+	center = mid.add(right.mul((float64(x0+x1+1)/2 - n/2) * px)).add(up.mul((n/2 - float64(y0+y1+1)/2) * px))
+	return center, float64(max(x1-x0, y1-y0)+3) * px * 1.04
+}
+
+// Usage: exercisefigure <name,name...|all> [draft]
 // Writes out/<name>-1.png .. -5.png (draft: a quick, small 1, 3 and 5).
 func main() {
 	if len(os.Args) < 2 {
@@ -309,20 +333,40 @@ func main() {
 	}
 	n, frames := 1200, []int{1, 2, 3, 4, 5}
 	if len(os.Args) > 2 && os.Args[2] == "draft" {
-		n, frames = 900, []int{1, 3, 5}
+		n, frames = 700, []int{1, 3, 5}
+	}
+	wanted := map[string]bool{}
+	for _, name := range strings.Split(os.Args[1], ",") {
+		wanted[name] = true
 	}
 	if err := os.MkdirAll("out", 0o755); err != nil {
 		panic(err)
 	}
 	found := false
 	for name, e := range exercises {
-		if os.Args[1] != name && (os.Args[1] != "all" || strings.HasPrefix(name, "body_")) {
+		if !wanted[name] && (!wanted["all"] || strings.HasPrefix(name, "body_")) {
 			continue
 		}
 		found = true
+		// Tells make-gif.py to play the frames round and round instead of back and forth.
+		loop := "out/" + name + ".loop"
+		if e.loop {
+			_ = os.WriteFile(loop, nil, 0o644)
+		} else {
+			_ = os.Remove(loop)
+		}
+		phase := func(i int) float64 {
+			if e.loop {
+				return float64(i-1) / 5
+			}
+			return float64(i-1) / 4
+		}
+		current = name + " (framing)"
+		center, size := fit(e, phase)
 		for _, i := range frames {
-			b := render(e.scene(float64(i-1)/4), n, e.az, e.el, e.size, e.center)
-			l, f := ink(b, e.size)
+			current = fmt.Sprintf("%s-%d", name, i)
+			b := render(e.scene(phase(i)), n, e.az, e.el, size, center)
+			l, f := ink(b, size)
 			save(fmt.Sprintf("out/%s-%d.png", name, i), n, 2, l, f)
 		}
 	}
