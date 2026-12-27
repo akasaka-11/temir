@@ -21,6 +21,9 @@ const (
 	kCone
 	kBox
 	kCyl
+	kTri  // triangle c, b, u with half thickness r at its corners
+	kMany // several parts drawn as one shape
+	kLoft // stack of ellipses along u
 )
 
 type Prim struct {
@@ -34,6 +37,9 @@ type Prim struct {
 	bc         V
 	br         float64
 	cuts       [][2]V
+	parts      []*Prim
+	label      int
+	grow       float64
 }
 
 func (p *Prim) dist(q V) float64 {
@@ -65,8 +71,36 @@ func (p *Prim) dist(q V) float64 {
 		o := q.sub(p.c)
 		h := o.dot(p.u)
 		rad := math.Sqrt(math.Max(0, o.dot(o)-h*h))
+		if in := p.r[2]; in > 0 { // ring
+			rad = math.Abs(rad-(p.r[0]+in)/2) + (p.r[0]+in)/2
+		}
 		x, y := rad-p.r[0]+p.r1, math.Abs(h)-p.r[1]+p.r1
 		d = math.Min(math.Max(x, y), 0) + math.Hypot(math.Max(x, 0), math.Max(y, 0)) - p.r1
+	case kTri:
+		d = triDist(q, p)
+	case kMany:
+		d = 1e9
+		for _, e := range p.parts {
+			if q.sub(e.bc).len()-e.br > d {
+				continue
+			}
+			d = math.Min(d, e.dist(q))
+		}
+	case kLoft:
+		o := q.sub(p.c)
+		h := o.dot(p.u)
+		c := math.Max(trunkU[0], math.Min(trunkU[len(trunkU)-1], h))
+		rf, ro, fc := trunkAt(c)
+		rf, ro = rf+p.grow, ro+p.grow
+		x, y := (o.dot(p.f)-fc)/rf, o.dot(p.s)/ro
+		k0 := math.Hypot(x, y)
+		k1 := math.Hypot(x/rf, y/ro)
+		if k1 < 1e-9 {
+			d = -math.Min(rf, ro)
+		} else {
+			d = k0 * (k0 - 1) / k1
+		}
+		d = math.Hypot(math.Max(d, 0), h-c) + math.Min(d, 0)
 	}
 	for _, c := range p.cuts {
 		d = math.Max(d, q.sub(c[0]).dot(c[1]))
@@ -76,12 +110,10 @@ func (p *Prim) dist(q V) float64 {
 
 type Scene struct {
 	groups [][]*Prim
+	labels int
 }
 
-func (s *Scene) push(p *Prim) *Prim {
-	for len(s.groups) <= p.group {
-		s.groups = append(s.groups, nil)
-	}
+func (p *Prim) bound() {
 	switch p.kind {
 	case kEll:
 		p.bc, p.br = p.c, math.Max(p.r[0], math.Max(p.r[1], p.r[2]))
@@ -92,16 +124,73 @@ func (s *Scene) push(p *Prim) *Prim {
 		p.bc, p.br = p.c, p.r.len()
 	case kCyl:
 		p.bc, p.br = p.c, math.Hypot(p.r[0], p.r[1])
+	case kTri:
+		p.bc = p.c.add(p.b).add(p.u).mul(1. / 3)
+		p.br = math.Max(p.c.sub(p.bc).len(), math.Max(p.b.sub(p.bc).len(), p.u.sub(p.bc).len())) + math.Max(p.r[0], math.Max(p.r[1], p.r[2]))
+	case kMany:
+		lo, hi := V{1e9, 1e9, 1e9}, V{-1e9, -1e9, -1e9}
+		for _, e := range p.parts {
+			e.bound()
+			for k := range lo {
+				lo[k], hi[k] = math.Min(lo[k], e.bc[k]), math.Max(hi[k], e.bc[k])
+			}
+		}
+		p.bc = mix(lo, hi, .5)
+		for _, e := range p.parts {
+			p.br = math.Max(p.br, e.bc.sub(p.bc).len()+e.br)
+		}
+	case kLoft:
+		p.bc, p.br = p.c.add(p.u.mul(21)), 36+p.grow
 	}
+}
+
+func (s *Scene) push(p *Prim) *Prim {
+	s.labels++
+	p.label = s.labels
+	for len(s.groups) <= p.group {
+		s.groups = append(s.groups, nil)
+	}
+	p.bound()
 	s.groups[p.group] = append(s.groups[p.group], p)
 	return p
 }
 
-// eval returns the distance and the closest group.
-func (s *Scene) eval(q V) (float64, int) {
-	best, id := 1e9, -1
+// along keeps only the parts that a ray of radius r can touch.
+func (s *Scene) along(o, dir V, r float64) *Scene {
+	off := func(c V) float64 {
+		d := c.sub(o)
+		return d.sub(dir.mul(d.dot(dir))).len()
+	}
+	out := &Scene{groups: make([][]*Prim, len(s.groups))}
 	for g, ps := range s.groups {
-		d := 1e9
+		for _, p := range ps {
+			if off(p.bc) > p.br+p.k+r {
+				continue
+			}
+			if p.kind == kMany {
+				q := *p
+				q.parts = nil
+				for _, e := range p.parts {
+					if off(e.bc) < e.br+p.k+r+1 {
+						q.parts = append(q.parts, e)
+					}
+				}
+				if len(q.parts) == 0 {
+					continue
+				}
+				p = &q
+			}
+			out.groups[g] = append(out.groups[g], p)
+		}
+	}
+	return out
+}
+
+// eval returns the distance, the closest group and the closest part in it.
+func (s *Scene) eval(q V) (float64, int, int) {
+	best, id, label := 1e9, -1, 0
+	for g, ps := range s.groups {
+		d, raw, lab := 1e9, 1e9, 0
 		for _, p := range ps {
 			lim := d
 			if best < lim {
@@ -111,6 +200,9 @@ func (s *Scene) eval(q V) (float64, int) {
 				continue
 			}
 			e := p.dist(q)
+			if e < raw {
+				raw, lab = e, p.label
+			}
 			if p.k > 0 && d < 1e8 {
 				h := math.Max(p.k-math.Abs(d-e), 0) / p.k
 				d = math.Min(d, e) - h*h*p.k/4
@@ -119,8 +211,47 @@ func (s *Scene) eval(q V) (float64, int) {
 			}
 		}
 		if d < best {
-			best, id = d, g
+			best, id, label = d, g, lab
 		}
 	}
-	return best, id
+	return best, id, label
+}
+
+// triDist is the distance to a triangle whose thickness changes between its corners.
+func triDist(q V, p *Prim) float64 {
+	a, b, c := p.c, p.b, p.u
+	ab, ac, ap := b.sub(a), c.sub(a), q.sub(a)
+	d1, d2 := ab.dot(ap), ac.dot(ap)
+	at := func(v, w float64) float64 {
+		cp := a.add(ab.mul(v)).add(ac.mul(w))
+		return q.sub(cp).len() - (p.r[0]*(1-v-w) + p.r[1]*v + p.r[2]*w)
+	}
+	if d1 <= 0 && d2 <= 0 {
+		return at(0, 0)
+	}
+	bp := q.sub(b)
+	d3, d4 := ab.dot(bp), ac.dot(bp)
+	if d3 >= 0 && d4 <= d3 {
+		return at(1, 0)
+	}
+	vc := d1*d4 - d3*d2
+	if vc <= 0 && d1 >= 0 && d3 <= 0 {
+		return at(d1/(d1-d3), 0)
+	}
+	cp := q.sub(c)
+	d5, d6 := ab.dot(cp), ac.dot(cp)
+	if d6 >= 0 && d5 <= d6 {
+		return at(0, 1)
+	}
+	vb := d5*d2 - d1*d6
+	if vb <= 0 && d2 >= 0 && d6 <= 0 {
+		return at(0, d2/(d2-d6))
+	}
+	va := d3*d6 - d5*d4
+	if va <= 0 && d4-d3 >= 0 && d5-d6 >= 0 {
+		w := (d4 - d3) / ((d4 - d3) + (d5 - d6))
+		return at(1-w, w)
+	}
+	n := 1 / (va + vb + vc)
+	return at(vb*n, vc*n)
 }

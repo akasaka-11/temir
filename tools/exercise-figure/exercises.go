@@ -9,9 +9,14 @@ type Exercise struct {
 }
 
 var exercises = map[string]Exercise{
-	"preacher_curl": {preacherCurl, 30, 19, 156, V{15, 60, -5.5}},
+	"preacher_curl": {preacherCurl, 30, 19, 168, V{15, 61, -1}},
 	"squat":         {squat, 38, 9, 196, V{0, 86, 0}},
-	"pull_up":       {pullUp, 212, 6, 238, V{0, 114, 0}},
+	"pec_deck":      {pecDeck, 34, 13, 188, V{-8, 72, 0}},
+	// Not exercises: the body itself, to check the muscles.
+	"body_front": {standing, 20, 4, 190, V{0, 90, 0}},
+	"body_side":  {standing, 80, 4, 190, V{0, 90, 0}},
+	"body_back":  {standing, 200, 4, 190, V{0, 90, 0}},
+	"pull_up":    {pullUp, 212, 6, 246, V{8, 110, 0}},
 }
 
 func preacherCurl(x float64) *Scene {
@@ -34,16 +39,22 @@ func preacherCurl(x float64) *Scene {
 	body(s, p)
 
 	along, under := rot(upper), rot(upper-90)
-	pad := mix(p.shoulder[0], p.elbow[0], .62).add(under.mul(8.4))
+	pad := mix(p.shoulder[0], p.elbow[0], .62).add(under.mul(8.2))
 	pad[2] = 0
-	s.box(pad, along, under, 17, 3.2, 25, 2.2, gPad)
-	s.box(V{-3, 38, 0}, V{1, 0, 0}, V{0, 1, 0}, 17, 3.2, 15, 2.2, gPad)
-	s.beam(V{-3, 35, 0}, V{-3, 3, 0}, 2.4)
-	s.beam(pad.add(under.mul(3)), V{pad[0] - 2, 3, 0}, 2.4)
-	s.beam(V{-20, 2.6, 0}, V{pad[0] + 14, 2.6, 0}, 2.4)
-	s.beam(V{-20, 2.4, -17}, V{-20, 2.4, 17}, 2.4)
-	s.beam(V{pad[0] + 14, 2.4, -20}, V{pad[0] + 14, 2.4, 20}, 2.4)
-	s.barbell(p.bar[0], 10.5, 52)
+	s.cushion(pad, along, under.mul(-1), 17, 25)
+	s.cushion(V{-3, 38, 0}, xFwd, yUp, 17, 15)
+	// Seat post in its sleeve, and the post of the arm pad.
+	s.profile(V{-3, 34, 0}, V{-3, 5, 0}, 2.2)
+	s.profile(V{-3, 22, 0}, V{-3, 5, 0}, 3)
+	s.knob(V{-3, 18, 3}, side)
+	foot := V{pad[0] + 1, 5, 0}
+	s.profile(pad.add(under.mul(4)), foot, 2.2)
+	s.profile(V{foot[0], 34, 0}, foot, 3)
+	s.knob(V{foot[0], 29, 3}, side)
+	s.profile(V{-20, 2.8, 0}, V{foot[0] + 12, 2.8, 0}, 2.6)
+	s.foot(V{-20, 2.8, -20}, V{-20, 2.8, 20})
+	s.foot(V{foot[0] + 12, 2.8, -26}, V{foot[0] + 12, 2.8, 26})
+	s.barbell(p.bar[0], 11, 46)
 	return s
 }
 
@@ -55,7 +66,7 @@ func squat(x float64) *Scene {
 	p.headU, p.headF = rot(90-lean*.35), rot(-lean*.35)
 	p.feet(0, 8.5, 17, .30, V{1, 0, 0})
 	bar := p.pelvis.add(rot(90 - lean).mul(47)).sub(rot(-lean).mul(10.5))
-	p.grip(bar, 36, V{1, .2, 0}, V{-.5, -1, .1}, true)
+	p.grip(bar, 36, V{1, .2, 0}, V{-.5, -1, .1})
 	body(s, p)
 	s.barbell(bar, 20, 66)
 	return s
@@ -74,12 +85,86 @@ func pullUp(x float64) *Scene {
 	p.feet(p.pelvis[0]-24, p.pelvis[1]-62, 7, .05, V{1, 0, 0})
 	p.toes = V{-.45, -1, 0}
 	bar := V{0, top, 0}
-	p.grip(bar, 34, V{1, 0, 0}, V{lerp(.25, -.1, x), lerp(-.3, -1.2, x), 1}, true)
+	p.grip(bar, 34, V{1, 0, 0}, V{lerp(.25, -.1, x), lerp(-.3, -1.2, x), 1})
 	body(s, p)
-	s.beam(V{bar[0], top, -62}, V{bar[0], top, 62}, 1.5)
-	for _, z := range []float64{62, -62} {
-		s.beam(V{bar[0], top + 3, z}, V{bar[0], 3, z}, 2.6)
-		s.beam(V{bar[0] - 28, 2.6, z}, V{bar[0] + 28, 2.6, z}, 2.6)
+	// Power tower: the bar is held in front of the posts, its ends are bent down.
+	s.beam(V{0, top, -50}, V{0, top, 50}, 1.5)
+	for _, q := range []float64{1, -1} {
+		at := func(x, y, z float64) V { return V{x, y, z * q} }
+		s.beam(at(0, top, 50), at(-4, top-7, 64), 1.5)
+		s.cone(at(-1.6, top-3, 56), at(-4, top-7, 64), 2.1, 2.1, 0, gPad)
+		s.profile(at(0, top+.6, 47), at(44, top+.6, 47), 2.2)
+		s.profile(at(44, top+3, 47), at(44, 3, 47), 2.8)
+		s.profile(at(16, top, 47), at(44, top-28, 47), 1.8)
+		s.foot(at(-38, 2.8, 47), at(58, 2.8, 47))
+		s.profile(at(12, 5, 47), at(43, 40, 47), 1.8)
 	}
+	s.profile(V{44, top - 10, -47}, V{44, top - 10, 47}, 2.2)
+	s.profile(V{44, 48, -47}, V{44, 48, 47}, 2.2)
+	s.profile(V{56, 2.8, -47}, V{56, 2.8, 47}, 2.2)
+	return s
+}
+
+func standing(x float64) *Scene {
+	s := &Scene{}
+	p := trunk(V{0, 89.5, 0}, 2)
+	p.feet(0, 8.5, 13, .1, V{1, 0, 0})
+	p.grip(V{lerp(8, 24, x), lerp(82, 118, x), 0}, 38, V{-.2, 0, 1}, V{-1, 0, .6})
+	body(s, p)
+	return s
+}
+
+// pecDeck: x = 0 arms open, 1 handles together in front of the chest.
+func pecDeck(x float64) *Scene {
+	s := &Scene{}
+	const lean, reach, top = -5.0, 55.0, 142.0
+	p := trunk(V{0, 52, 0}, lean)
+	p.headU, p.headF = rot(90), rot(0)
+	p.feet(43, 8.5, 19, .12, V{.2, 1, 0})
+	level := p.shoulder[0][1] - 5
+	turn := lerp(88, -11.5, x)
+	for i, z := range []float64{1, -1} {
+		p.shoulder[i] = p.shoulder[i].add(V{lerp(-1.5, 2.5, x), 0, 0})
+		d, ahead := rot(turn), V{}
+		out := V{d[0], 0, d[1] * z}
+		ahead = V{d[1], 0, -d[0] * z} // where the handle moves to
+		pivot := V{0, top, 17 * z}
+		bar := V{pivot[0] + out[0]*reach, level, pivot[2] + out[2]*reach}
+		p.hold(i, bar, ahead, ahead.mul(-1).add(V{0, -.45, 0}))
+
+		// Swing arm: from the pivot above the shoulder out and down to the handle.
+		knee := V{bar[0], top - 1, bar[2]}
+		s.cyl(pivot, yUp, 4.6, 4.2, gMetal)
+		s.cyl(pivot.add(V{0, 4.4, 0}), yUp, 3, .9, gPlate)
+		s.profile(pivot, knee, 2.4)
+		s.beam(knee, V{bar[0], level - 12, bar[2]}, 1.5)
+		s.cyl(bar, yUp, 1.9, 8.5, gPad)
+		s.cyl(V{bar[0], level - 12, bar[2]}, yUp, 2.4, 1.2, gPad)
+	}
+	body(s, p)
+
+	up, front := rot(90-lean), rot(-lean)
+	s.cushion(p.pelvis.add(up.mul(27)).sub(front.mul(15.5)), up, front, 27, 14)
+	s.cushion(V{6, 38.5, 0}, xFwd, yUp, 19, 17)
+	s.profile(V{4, 34, 0}, V{4, 5, 0}, 2.4)
+	s.profile(V{4, 20, 0}, V{4, 5, 0}, 3.2)
+	s.knob(V{4, 16, 3.2}, side)
+	// Frame.
+	s.profile(V{-29, 3, 0}, V{-29, top + 2, 0}, 3.4)
+	s.profile(V{-20, 62, 0}, V{-29, 62, 0}, 2)
+	s.profile(V{-20, 92, 0}, V{-29, 92, 0}, 2)
+	s.profile(V{-29, top, 0}, V{-4, top, 0}, 3)
+	s.profile(V{0, top, -17}, V{0, top, 17}, 2.6)
+	s.profile(V{-62, 2.8, 0}, V{30, 2.8, 0}, 2.8)
+	s.foot(V{30, 2.8, -24}, V{30, 2.8, 24})
+	s.foot(V{-62, 2.8, -28}, V{-62, 2.8, 28})
+	// Weight stack behind the back, in its own frame.
+	s.stack(V{-47, 0, 0}, 16*x)
+	s.profile(V{-62, top + 2, 0}, V{-29, top + 2, 0}, 3)
+	for _, z := range []float64{18, -18} {
+		s.profile(V{-47, 3, z}, V{-47, top + 2, z}, 2)
+	}
+	s.profile(V{-47, top + 2, -18}, V{-47, top + 2, 18}, 2.4)
+	s.profile(V{-47, 3, -18}, V{-47, 3, 18}, 2.4)
 	return s
 }

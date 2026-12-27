@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"math"
 	"os"
+	"strings"
 	"sync"
 )
 
@@ -14,6 +15,7 @@ type Buf struct {
 	n  int
 	z  []float64
 	id []int
+	lb []int // label of the muscle or part
 }
 
 func render(s *Scene, n int, az, el, size float64, center V) *Buf {
@@ -21,7 +23,7 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 	dir := V{math.Cos(e) * math.Cos(a), math.Sin(e), math.Cos(e) * math.Sin(a)}.mul(-1)
 	right := dir.cross(V{0, 1, 0}).norm()
 	up := right.cross(dir)
-	b := &Buf{n, make([]float64, n*n), make([]int, n*n)}
+	b := &Buf{n, make([]float64, n*n), make([]int, n*n), make([]int, n*n)}
 	var wg sync.WaitGroup
 	const tile = 8
 	px := size / float64(n)
@@ -41,9 +43,10 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 				for tx := 0; tx < n; tx += tile {
 					// March one thick ray for the whole tile first: most tiles are empty.
 					mid, r := ray(float64(tx)+tile/2, float64(ty)+tile/2), tile*px*.75
+					near := s.along(mid, dir, r+1.5)
 					t0 := 0.0
 					for i := 0; i < 200 && t0 < 340; i++ {
-						d, _ := s.eval(mid.add(dir.mul(t0)))
+						d, _, _ := near.eval(mid.add(dir.mul(t0)))
 						if d < r+.05 {
 							break
 						}
@@ -51,11 +54,11 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 					}
 					for y := ty; y < min(n, ty+tile); y++ {
 						for x := tx; x < min(n, tx+tile); x++ {
-							o, t, id := ray(float64(x), float64(y)), t0, -1
+							o, t, id, lb := ray(float64(x), float64(y)), t0, -1, 0
 							for i := 0; i < 160 && t < 340; i++ {
-								d, g := s.eval(o.add(dir.mul(t)))
+								d, g, l := near.eval(o.add(dir.mul(t)))
 								if d < .004 {
-									id = g
+									id, lb = g, l
 									break
 								}
 								t += d * .8
@@ -63,7 +66,7 @@ func render(s *Scene, n int, az, el, size float64, center V) *Buf {
 							if id < 0 {
 								t = 500
 							}
-							b.z[y*n+x], b.id[y*n+x] = t, id
+							b.z[y*n+x], b.id[y*n+x], b.lb[y*n+x] = t, id, lb
 						}
 					}
 				}
@@ -85,20 +88,22 @@ func ink(b *Buf, size float64) (line, fill []float64) {
 		x, y = max(0, min(n-1, x)), max(0, min(n-1, y))
 		return b.z[y*n+x], b.id[y*n+x]
 	}
+	smooth := blur(b, int(math.Round(.75/px)))
+	soft := func(x, y int) (float64, int) {
+		x, y = max(0, min(n-1, x)), max(0, min(n-1, y))
+		return smooth[y*n+x], b.id[y*n+x]
+	}
 	dirs := [][2]float64{{1, 0}, {.924, .383}, {.707, .707}, {.383, .924}, {0, 1}, {-.383, .924}, {-.707, .707}, {-.924, .383}}
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
 			z, id := at(x, y)
 			if id >= 0 {
-				fill[y*n+x] = tone[id]
+				fill[y*n+x] = tone[id] * light(soft, x, y, px)
 			}
 			edge := 0.0
 			for _, d := range [][2]int{{1, 0}, {0, 1}, {-1, 0}, {0, -1}} {
 				z2, id2 := at(x+d[0], y+d[1])
 				z3, _ := at(x-d[0], y-d[1])
-				if id+id2 == gHair+gSkin && id*id2 == 0 && math.Abs(z2-z) < 1 {
-					continue // hairline and brows: a change of tone, no outline
-				}
 				if id2 != id {
 					edge = 1
 				} else if id >= 0 && z2+z3-2*z > 0 && math.Abs(z2-z) > .45+2.2*math.Abs(z-z3) {
@@ -119,7 +124,20 @@ func ink(b *Buf, size float64) (line, fill []float64) {
 						best, bd = v, di
 					}
 				}
-				lo, hi := .13, .42
+				// A border between two muscles is drawn even where the groove is shallow.
+				// Inside one muscle nothing is drawn: its volume is left to the light.
+				lo, hi := .16, .45
+				if id == gSkin {
+					lo, hi = 9, 10
+				}
+				if id == gCloth {
+					lo, hi = .4, 1.0
+				}
+				for _, d := range [][2]int{{r, 0}, {0, r}, {r / 2, r / 2}, {r / 2, -r / 2}} {
+					if b.label(x+d[0], y+d[1]) != b.label(x-d[0], y-d[1]) {
+						lo, hi = .035, .20
+					}
+				}
 				edge = math.Max(0, math.Min(1, (best-lo)/(hi-lo))) * .85
 			}
 			line[y*n+x] = edge
@@ -175,8 +193,62 @@ func ink(b *Buf, size float64) (line, fill []float64) {
 	return
 }
 
-// Quiet tones tell hair, clothes and equipment apart from skin.
-var tone = map[int]float64{gSkin: 14, gCloth: 40, gHair: 105, gShoe: 60, gPad: 34, gMetal: 26, gPlate: 48}
+func (b *Buf) label(x, y int) int {
+	return b.lb[max(0, min(b.n-1, y))*b.n+max(0, min(b.n-1, x))]
+}
+
+// blur smooths the depth inside each surface without mixing it over the outlines.
+func blur(b *Buf, r int) []float64 {
+	n := b.n
+	src := b.z
+	for pass := 0; pass < 4; pass++ {
+		dst := make([]float64, n*n)
+		step := 1
+		if pass%2 == 1 {
+			step = n
+		}
+		for i := range dst {
+			sum, w := 0.0, 0.0
+			for q := -r; q <= r; q++ {
+				j := i + q*step
+				if j < 0 || j >= n*n || b.id[j] != b.id[i] || math.Abs(src[j]-src[i]) > 1.2 {
+					continue
+				}
+				// Points in pairs keep the slope unbiased next to an outline.
+				if m := i - q*step; m < 0 || m >= n*n || b.id[m] != b.id[i] || math.Abs(src[m]-src[i]) > 1.2 {
+					continue
+				}
+				k := float64(r + 1 - max(q, -q))
+				sum, w = sum+src[j]*k, w+k
+			}
+			dst[i] = sum / w
+		}
+		src = dst
+	}
+	return src
+}
+
+// light shades the surface softly from the upper left, so that muscles read as volumes.
+func light(at func(x, y int) (float64, int), x, y int, px float64) float64 {
+	slope := func(dx, dy int) float64 {
+		a, _ := at(x-dx, y-dy)
+		c, _ := at(x+dx, y+dy)
+		z, _ := at(x, y)
+		if math.Abs(a-z) > 1.5 {
+			a = 2*z - c
+		}
+		if math.Abs(c-z) > 1.5 {
+			c = 2*z - a
+		}
+		return math.Max(-3, math.Min(3, (c-a)/(4*px)))
+	}
+	gx, gy := slope(2, 0), slope(0, 2)
+	d := (.35*gx + .55*gy + .76) / math.Sqrt(1+gx*gx+gy*gy)
+	return .22 + 1.35*math.Pow(math.Max(0, d), 2.2)
+}
+
+// Brightness of each material; the light changes it by about a half either way.
+var tone = map[int]float64{gSkin: 82, gCloth: 34, gShoe: 72, gPad: 40, gMetal: 62, gPlate: 50}
 
 func save(path string, n, k int, line, fill []float64) {
 	// Thicken the outline to a disc, then average k x k pixels.
@@ -216,7 +288,7 @@ func save(path string, n, k int, line, fill []float64) {
 				}
 			}
 			l, f = l/float64(k*k), f/float64(k*k)
-			v := uint8(21 + 234*math.Min(1, l*1.1) + f*(1-l))
+			v := uint8(math.Min(255, 21+234*math.Min(1, l*1.1)+f*(1-l)))
 			img.Set(x, y, color.RGBA{v, v, v, 255})
 		}
 	}
@@ -244,7 +316,7 @@ func main() {
 	}
 	found := false
 	for name, e := range exercises {
-		if os.Args[1] != "all" && os.Args[1] != name {
+		if os.Args[1] != name && (os.Args[1] != "all" || strings.HasPrefix(name, "body_")) {
 			continue
 		}
 		found = true

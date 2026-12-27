@@ -46,23 +46,24 @@ func (p *Pose) feet(x, y, width, kneesOut float64, pole V) {
 
 // grip closes both hands on a bar at height and depth c, width apart; the elbows follow.
 // palm is where the palms face, elbowPole where the elbows point (z = outwards).
-func (p *Pose) grip(c V, width float64, palm, elbowPole V, thumbsIn bool) {
-	p.thumbsIn = thumbsIn
+func (p *Pose) grip(c V, width float64, palm, elbowPole V) {
 	for i, z := range []float64{1, -1} {
-		bar := V{c[0], c[1], width * z}
-		pole := V{elbowPole[0], elbowPole[1], elbowPole[2] * z}
-		w := bar
-		for n := 0; n < 12; n++ {
-			e := bend(p.shoulder[i], w, upperArm, foreArm, pole)
-			f := w.sub(e).norm()
-			w = bar.sub(f.mul(8)).sub(ortho(palm, f).mul(2.5))
-			p.elbow[i] = e
-		}
-		p.wrist[i], p.bar[i] = w, bar
-		f := w.sub(p.elbow[i]).norm()
-		p.flexU[i] = ortho(f, p.elbow[i].sub(p.shoulder[i]).norm())
-		p.flexF[i] = ortho(palm, f)
-		// Biceps bulge grows with the bend of the elbow.
-		p.flex = math.Max(0, math.Min(1, (1+f.dot(p.shoulder[i].sub(p.elbow[i]).norm()))/1.7))
+		p.hold(i, V{c[0], c[1], width * z}, palm, V{elbowPole[0], elbowPole[1], elbowPole[2] * z})
 	}
+}
+
+// hold closes one hand on a handle at bar; the wrist and the elbow follow.
+func (p *Pose) hold(i int, bar, palm, pole V) {
+	w := bar
+	for n := 0; n < 12; n++ {
+		p.elbow[i] = bend(p.shoulder[i], w, upperArm, foreArm, pole)
+		f := w.sub(p.elbow[i]).norm()
+		w = bar.sub(f.mul(8)).sub(ortho(palm, f).mul(2.5))
+	}
+	p.wrist[i], p.bar[i] = w, bar
+	f := w.sub(p.elbow[i]).norm()
+	p.flexU[i] = ortho(f, p.elbow[i].sub(p.shoulder[i]).norm())
+	p.flexF[i] = ortho(palm, f)
+	// The biceps thickens with the bend of the elbow.
+	p.flex = math.Max(0, math.Min(1, (1+f.dot(p.shoulder[i].sub(p.elbow[i]).norm()))/1.7))
 }
