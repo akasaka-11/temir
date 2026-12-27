@@ -4,33 +4,42 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
+import { Confetti } from '@/components/Confetti';
 import { StatGrid } from '@/components/StatGrid';
 import { db } from '@/db/client';
 import { getSetsForWorkouts, getWorkout } from '@/db/repositories/workouts';
 import { useExerciseCatalog } from '@/features/exercises/useExerciseNames';
+import { MuscleFigure } from '@/features/muscles/MuscleFigure';
 import { buildWorkoutStatTiles } from '@/features/workout/statTiles';
 import { formatRecordValue } from '@/features/workout/formatSet';
 import { caloriesOfWorkout } from '@/features/workout/workoutCalories';
 import { buildWorkoutStats } from '@/lib/history';
+import { computeMuscleLoad } from '@/lib/muscleLoad';
 import { goBack } from '@/lib/navigation';
 import { useActiveWorkout } from '@/store/activeWorkout';
 import { useSettings } from '@/store/settings';
 import { colors, radius, spacing, typography } from '@/theme';
+
+/** Sets in one workout that make a muscle fully red on the map. */
+const FULL_RED_SETS = 4;
 
 export default function WorkoutSummaryScreen() {
   const { t, i18n } = useTranslation();
   const summary = useActiveWorkout((state) => state.summary);
   const unit = useSettings((state) => state.unit);
   const bodyWeightKg = useSettings((state) => state.bodyWeightKg);
-  const { names, nameKeys } = useExerciseCatalog();
+  const { names, nameKeys, muscles } = useExerciseCatalog();
 
   const workoutId = summary?.workoutId;
+  const saved = useMemo(
+    () => (workoutId === undefined ? undefined : buildWorkoutStats(getSetsForWorkouts(db, [workoutId])).get(workoutId)),
+    [workoutId],
+  );
   const calories = useMemo(() => {
     const workout = workoutId === undefined ? undefined : getWorkout(db, workoutId);
-    if (!workout) return null;
-    const saved = buildWorkoutStats(getSetsForWorkouts(db, [workout.id])).get(workout.id);
-    return caloriesOfWorkout(workout, saved, nameKeys, bodyWeightKg);
-  }, [workoutId, nameKeys, bodyWeightKg]);
+    return workout ? caloriesOfWorkout(workout, saved, nameKeys, bodyWeightKg) : null;
+  }, [workoutId, saved, nameKeys, bodyWeightKg]);
+  const load = useMemo(() => computeMuscleLoad(saved?.exercises ?? [], muscles), [saved, muscles]);
 
   function close() {
     useActiveWorkout.getState().setSummary(null);
@@ -69,10 +78,14 @@ export default function WorkoutSummaryScreen() {
             </View>
           ))
         )}
+
+        <Text style={styles.section}>{t('muscles.inWorkout')}</Text>
+        <MuscleFigure load={load} target={FULL_RED_SETS} />
       </ScrollView>
       <View style={styles.footer}>
         <Button label={t('common.done')} onPress={close} />
       </View>
+      {summary.records.length > 0 && <Confetti />}
     </View>
   );
 }

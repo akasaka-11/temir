@@ -46,6 +46,7 @@ export function formatRecordValue(
   language: string,
   t: TFunction,
 ): string {
+  if (type === 'reps') return t('units.reps', { count: value });
   if (type === 'duration') return formatCardioDuration(value);
   if (type === 'distance') return `${formatDistanceKm(value, language)} ${t('units.km')}`;
   return `${formatWeight(value, unit, language)} ${t(`units.${unit}`)}`;

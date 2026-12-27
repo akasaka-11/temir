@@ -25,6 +25,8 @@ export type ExerciseBests = {
   maxWeightKg: number;
   maxOneRepMaxKg: number;
   maxSetVolumeKg: number;
+  /** Without extra weight, e.g. pull-ups. */
+  maxBodyweightReps: number;
   maxDurationSeconds: number;
   maxDistanceM: number;
 };
@@ -35,15 +37,23 @@ export function bestsOf(sets: readonly SetResult[]): ExerciseBests {
       maxWeightKg: Math.max(best.maxWeightKg, set.reps > 0 ? set.weightKg : 0),
       maxOneRepMaxKg: Math.max(best.maxOneRepMaxKg, estimateOneRepMax(set)),
       maxSetVolumeKg: Math.max(best.maxSetVolumeKg, setVolume(set)),
+      maxBodyweightReps: Math.max(best.maxBodyweightReps, set.weightKg > 0 ? 0 : set.reps),
       maxDurationSeconds: Math.max(best.maxDurationSeconds, set.durationSeconds ?? 0),
       maxDistanceM: Math.max(best.maxDistanceM, set.distanceM ?? 0),
     }),
-    { maxWeightKg: 0, maxOneRepMaxKg: 0, maxSetVolumeKg: 0, maxDurationSeconds: 0, maxDistanceM: 0 },
+    {
+      maxWeightKg: 0,
+      maxOneRepMaxKg: 0,
+      maxSetVolumeKg: 0,
+      maxBodyweightReps: 0,
+      maxDurationSeconds: 0,
+      maxDistanceM: 0,
+    },
   );
 }
 
-/** weight/oneRepMax/volume are in kg, duration in seconds, distance in meters. */
-export type RecordType = 'weight' | 'oneRepMax' | 'volume' | 'duration' | 'distance';
+/** weight/oneRepMax/volume are in kg, reps is a count, duration in seconds, distance in meters. */
+export type RecordType = 'weight' | 'oneRepMax' | 'volume' | 'reps' | 'duration' | 'distance';
 export type PersonalRecord = { exerciseId: string; type: RecordType; value: number };
 
 const EPSILON = 1e-6;
@@ -52,6 +62,7 @@ const RECORD_FIELDS: readonly [RecordType, keyof ExerciseBests][] = [
   ['weight', 'maxWeightKg'],
   ['oneRepMax', 'maxOneRepMaxKg'],
   ['volume', 'maxSetVolumeKg'],
+  ['reps', 'maxBodyweightReps'],
   ['duration', 'maxDurationSeconds'],
   ['distance', 'maxDistanceM'],
 ];
@@ -70,6 +81,8 @@ export function findPersonalRecords(
     if (!before || sets.length === 0) continue;
     const now = bestsOf(sets);
     for (const [type, field] of RECORD_FIELDS) {
+      // The first set without weight after weighted ones has nothing to be compared with.
+      if (type === 'reps' && before[field] === 0) continue;
       if (now[field] > before[field] + EPSILON) records.push({ exerciseId, type, value: now[field] });
     }
   }

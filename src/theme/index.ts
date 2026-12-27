@@ -1,5 +1,5 @@
 // Monochrome (black & white) design tokens. Keep all colors/spacing here, never inline in components.
-// Red is kept only for destructive actions and errors, so they stay recognizable.
+// Red means either a working muscle or a destructive action / error, nothing else.
 export const colors = {
   background: '#000000',
   surface: '#151515',
@@ -13,6 +13,8 @@ export const colors = {
   /** Background of a completed set row. */
   completedRow: 'rgba(255, 255, 255, 0.08)',
   danger: '#FF453A',
+  /** Only for the celebration of a new record. */
+  confetti: ['#FFFFFF', '#9A9A9A', '#FF453A', '#FFD60A'],
 } as const;
 
 export const spacing = {

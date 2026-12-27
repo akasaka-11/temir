@@ -11,8 +11,11 @@ import { StatGrid } from '@/components/StatGrid';
 import { db } from '@/db/client';
 import { deleteAllWorkouts } from '@/db/repositories/workouts';
 import { useWorkoutHistory } from '@/features/history/useWorkoutHistory';
+import { MuscleSection } from '@/features/muscles/MuscleSection';
+import { PhotosSection } from '@/features/photos/PhotosSection';
 import { BodySection } from '@/features/profile/BodySection';
 import { ProgressOverview } from '@/features/progress/ProgressOverview';
+import { RecordsSection } from '@/features/records/RecordsSection';
 import { computeOverallStats, REST_OPTIONS_SECONDS } from '@/lib/stats';
 import type { WeightUnit } from '@/lib/units';
 import { formatDuration } from '@/lib/workoutMath';
@@ -56,7 +59,10 @@ export default function ProfileScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{t('profile.statsTitle')}</Text>
       <StatGrid stats={tiles} />
+      <MuscleSection history={history} />
+      <RecordsSection history={history} />
       {stats.workouts > 0 && <ProgressOverview history={history} />}
+      <PhotosSection />
 
       <BodySection />
 

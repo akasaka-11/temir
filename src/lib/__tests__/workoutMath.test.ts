@@ -51,7 +51,7 @@ describe('bestsOf', () => {
 
 describe('findPersonalRecords', () => {
   const previous = new Map([
-    ['bench', { maxWeightKg: 100, maxOneRepMaxKg: 110, maxSetVolumeKg: 800, maxDurationSeconds: 0, maxDistanceM: 0 }],
+    ['bench', { maxWeightKg: 100, maxOneRepMaxKg: 110, maxSetVolumeKg: 800, maxBodyweightReps: 0, maxDurationSeconds: 0, maxDistanceM: 0 }],
   ]);
 
   it('reports each beaten record', () => {
@@ -68,10 +68,18 @@ describe('findPersonalRecords', () => {
 
   it('reports cardio records for longer duration or distance', () => {
     const run = new Map([
-      ['run', { maxWeightKg: 0, maxOneRepMaxKg: 0, maxSetVolumeKg: 0, maxDurationSeconds: 1800, maxDistanceM: 5000 }],
+      ['run', { maxWeightKg: 0, maxOneRepMaxKg: 0, maxSetVolumeKg: 0, maxBodyweightReps: 0, maxDurationSeconds: 1800, maxDistanceM: 5000 }],
     ]);
     const current = new Map([['run', [{ weightKg: 0, reps: 0, durationSeconds: 1700, distanceM: 5500 }]]]);
     expect(findPersonalRecords(current, run)).toEqual([{ exerciseId: 'run', type: 'distance', value: 5500 }]);
+  });
+
+  it('reports more reps without weight, but only against earlier sets without weight', () => {
+    const pullUps = (reps: number) => new Map([['pull_up', [{ weightKg: 0, reps }]]]);
+    const before = (weightKg: number, reps: number) => new Map([['pull_up', bestsOf([{ weightKg, reps }])]]);
+    expect(findPersonalRecords(pullUps(12), before(0, 10))).toEqual([{ exerciseId: 'pull_up', type: 'reps', value: 12 }]);
+    expect(findPersonalRecords(pullUps(10), before(0, 10))).toEqual([]);
+    expect(findPersonalRecords(pullUps(12), before(20, 5))).toEqual([]);
   });
 
   it('skips exercises without history', () => {

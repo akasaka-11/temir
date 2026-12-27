@@ -368,6 +368,9 @@ func fit(e Exercise, phase func(int) float64) (center V, size float64) {
 }
 
 // Usage: exercisefigure <name,name...|all> [draft]
+//
+//	exercisefigure muscles   (figure and layers for the app's muscle map)
+//
 // Writes out/<name>-1.png .. -5.png (draft: a quick, small 1, 3 and 5).
 func main() {
 	if len(os.Args) < 2 {
@@ -385,6 +388,10 @@ func main() {
 	}
 	if err := os.MkdirAll("out", 0o755); err != nil {
 		panic(err)
+	}
+	if os.Args[1] == "muscles" {
+		muscleMap()
+		return
 	}
 	found := false
 	for name, e := range exercises {

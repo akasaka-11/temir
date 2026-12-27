@@ -34,3 +34,5 @@ rendering them leaves a marker `out/<name>.loop` that `make-gif.py` reads.
 - `sdf.go`, `main.go` geometry, rendering and line extraction
 
 Needs Go 1.21+; the GIF script needs Python with Pillow.
+
+The app's muscle map comes from the same body: `fig.exe muscles`, then `python export-map.py`. Run both after changing `work.go`.

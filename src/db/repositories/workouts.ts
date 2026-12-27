@@ -59,7 +59,7 @@ export function getExerciseBests(
   if (exerciseIds.length === 0) return new Map();
   for (const row of selectHistory(db, exerciseIds)) {
     const sets = grouped.get(row.exerciseId) ?? [];
-    sets.push({ weightKg: row.weightKg, reps: row.reps });
+    sets.push(row);
     grouped.set(row.exerciseId, sets);
   }
   return new Map([...grouped].map(([id, sets]) => [id, bestsOf(sets)]));

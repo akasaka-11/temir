@@ -61,6 +61,9 @@ export default function ExerciseProgressScreen() {
         { label: t('records.distance'), entry: records.longestDistance, type: 'distance', showSet: false },
       ]
     : [
+        ...(records.mostReps && !records.maxWeight
+          ? [{ label: t('records.reps'), entry: records.mostReps, type: 'reps' as const, showSet: false }]
+          : []),
         { label: t('records.weight'), entry: records.maxWeight, type: 'weight', showSet: true },
         { label: t('records.oneRepMax'), entry: records.bestOneRepMax, type: 'oneRepMax', showSet: true },
         { label: t('records.volume'), entry: records.bestSetVolume, type: 'volume', showSet: true },

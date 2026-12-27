@@ -147,9 +147,23 @@ export const workoutSets = sqliteTable(
   ],
 );
 
+/** Progress photos. The pictures are files on the device (see features/photos), named after the id. */
+export const progressPhotos = sqliteTable(
+  'progress_photos',
+  {
+    id: text('id').primaryKey(),
+    takenAt: integer('taken_at').notNull(),
+    /** The user's weight when the photo was added (null when unknown). */
+    bodyWeightKg: real('body_weight_kg'),
+    ...timestamps,
+  },
+  (table) => [index('progress_photos_taken_at_idx').on(table.takenAt)],
+);
+
 export type Exercise = typeof exercises.$inferSelect;
 export type NewExercise = typeof exercises.$inferInsert;
 export type Routine = typeof routines.$inferSelect;
 export type RoutineExercise = typeof routineExercises.$inferSelect;
 export type Workout = typeof workouts.$inferSelect;
 export type WorkoutSet = typeof workoutSets.$inferSelect;
+export type ProgressPhoto = typeof progressPhotos.$inferSelect;

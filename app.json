@@ -40,6 +40,14 @@
       "expo-font",
       "expo-notifications",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Temir uses the camera only for your progress photos. They stay on this device.",
+          "photosPermission": "Temir adds the photos you choose to your progress. They stay on this device.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

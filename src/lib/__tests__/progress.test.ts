@@ -4,6 +4,7 @@ import {
   computeRecords,
   type ExerciseHistoryRow,
   metricValue,
+  summarizeRecords,
   topExerciseTrends,
 } from '../progress';
 
@@ -40,6 +41,24 @@ describe('buildProgressPoints', () => {
   });
 });
 
+describe('summarizeRecords', () => {
+  const set = (weightKg: number, reps: number) => ({ weightKg, reps });
+  const run = { weightKg: 0, reps: 0, durationSeconds: 1500, distanceM: 5000 };
+
+  it('keeps the best result of every exercise, the most recent record first', () => {
+    const records = summarizeRecords([
+      { id: 'w2', startedAt: 200, exercises: [{ exerciseId: 'bench', sets: [set(90, 5)] }, { exerciseId: 'pull', sets: [set(0, 12)] }] },
+      { id: 'w1', startedAt: 100, exercises: [{ exerciseId: 'bench', sets: [set(100, 5)] }, { exerciseId: 'pull', sets: [set(0, 9)] }] },
+      { id: 'w3', startedAt: 300, exercises: [{ exerciseId: 'run', sets: [run] }] },
+    ]);
+    expect(records.map((r) => [r.exerciseId, r.main.type, r.main.entry.value, r.extra?.type ?? null, r.date])).toEqual([
+      ['run', 'duration', 1500, 'distance', 300],
+      ['pull', 'reps', 12, null, 200],
+      ['bench', 'weight', 100, 'oneRepMax', 100],
+    ]);
+  });
+});
+
 describe('computeRecords', () => {
   it('returns each record with the date it was reached', () => {
     const records = computeRecords(rows);
@@ -58,6 +77,7 @@ describe('computeRecords', () => {
     expect(computeRecords([])).toEqual({
       maxWeight: null,
       bestOneRepMax: null,
+      mostReps: null,
       bestSetVolume: null,
       bestWorkoutVolume: null,
       longestDuration: null,

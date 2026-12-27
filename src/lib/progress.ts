@@ -75,6 +75,8 @@ export type RecordEntry = { value: number; date: number; set?: SetResult };
 export type ExerciseRecords = {
   maxWeight: RecordEntry | null;
   bestOneRepMax: RecordEntry | null;
+  /** Most reps in a set without extra weight. */
+  mostReps: RecordEntry | null;
   /** Heaviest single set by weight × reps. */
   bestSetVolume: RecordEntry | null;
   /** Biggest total volume of the exercise in one workout. */
@@ -92,6 +94,7 @@ export function computeRecords(rows: readonly ExerciseHistoryRow[]): ExerciseRec
 
   let maxWeight: RecordEntry | null = null;
   let bestOneRepMax: RecordEntry | null = null;
+  let mostReps: RecordEntry | null = null;
   let bestSetVolume: RecordEntry | null = null;
   let longestDuration: RecordEntry | null = null;
   let longestDistance: RecordEntry | null = null;
@@ -99,6 +102,7 @@ export function computeRecords(rows: readonly ExerciseHistoryRow[]): ExerciseRec
     const set = { weightKg: row.weightKg, reps: row.reps };
     if (row.reps > 0) maxWeight = best(maxWeight, row.weightKg, row.startedAt, set);
     bestOneRepMax = best(bestOneRepMax, estimateOneRepMax(row), row.startedAt, set);
+    if (row.weightKg <= 0) mostReps = best(mostReps, row.reps, row.startedAt, set);
     bestSetVolume = best(bestSetVolume, setVolume(row), row.startedAt, set);
     longestDuration = best(longestDuration, row.durationSeconds ?? 0, row.startedAt);
     longestDistance = best(longestDistance, row.distanceM ?? 0, row.startedAt);
@@ -109,7 +113,58 @@ export function computeRecords(rows: readonly ExerciseHistoryRow[]): ExerciseRec
     bestWorkoutVolume = best(bestWorkoutVolume, point.volumeKg, point.date);
   }
 
-  return { maxWeight, bestOneRepMax, bestSetVolume, bestWorkoutVolume, longestDuration, longestDistance };
+  return { maxWeight, bestOneRepMax, mostReps, bestSetVolume, bestWorkoutVolume, longestDuration, longestDistance };
+}
+
+/** kg for weights, a count for reps, seconds for duration, meters for distance. */
+export type RecordLine = { type: 'weight' | 'oneRepMax' | 'reps' | 'duration' | 'distance'; entry: RecordEntry };
+export type RecordSummary = {
+  exerciseId: string;
+  /** The record people talk about first, e.g. the heaviest weight. */
+  main: RecordLine;
+  extra: RecordLine | null;
+  /** When the latest of these records was set. */
+  date: number;
+};
+
+/** Best results of every exercise, the most recent record first. */
+export function summarizeRecords(
+  workouts: readonly {
+    id: string;
+    startedAt: number;
+    exercises: readonly { exerciseId: string; sets: readonly SetResult[] }[];
+  }[],
+): RecordSummary[] {
+  const rows = new Map<string, ExerciseHistoryRow[]>();
+  for (const { id, startedAt, exercises } of workouts) {
+    for (const { exerciseId, sets } of exercises) {
+      const list = rows.get(exerciseId) ?? [];
+      for (const set of sets) list.push({ ...set, workoutId: id, startedAt });
+      rows.set(exerciseId, list);
+    }
+  }
+
+  const summaries: RecordSummary[] = [];
+  for (const [exerciseId, list] of rows) {
+    const records = computeRecords(list);
+    const candidates: [RecordLine['type'], RecordEntry | null][] = [
+      ['weight', records.maxWeight],
+      ['oneRepMax', records.bestOneRepMax],
+      ['reps', records.maxWeight ? null : records.mostReps],
+      ['duration', records.longestDuration],
+      ['distance', records.longestDistance],
+    ];
+    const lines = candidates.flatMap(([type, entry]) => (entry ? [{ type, entry }] : []));
+    const [main, extra = null] = lines;
+    if (!main) continue;
+    summaries.push({
+      exerciseId,
+      main,
+      extra,
+      date: Math.max(main.entry.date, extra?.entry.date ?? 0),
+    });
+  }
+  return summaries.sort((a, b) => b.date - a.date);
 }
 
 export type ExerciseTrend = {

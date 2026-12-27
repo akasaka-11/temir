@@ -60,6 +60,13 @@ export default function RootLayout() {
             name="routine/import"
             options={{ presentation: 'modal', title: t('routineImport.title') }}
           />
+          <Stack.Screen name="records" options={{ title: t('records.title'), headerBackTitle: t('tabs.profile') }} />
+          <Stack.Screen
+            name="photos/index"
+            options={{ title: t('photos.title'), headerBackTitle: t('tabs.profile') }}
+          />
+          <Stack.Screen name="photos/[id]" options={{ title: t('photos.title') }} />
+          <Stack.Screen name="photos/compare" options={{ title: t('photos.compare') }} />
           <Stack.Screen name="history/[id]" options={{ title: '', headerBackTitle: t('tabs.history') }} />
           <Stack.Screen
             name="workout/summary"
